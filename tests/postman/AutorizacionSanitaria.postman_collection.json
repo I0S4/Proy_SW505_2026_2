@@ -1,0 +1,5526 @@
+{
+  "info": {
+    "name": "Autorización Sanitaria – Pruebas integrales",
+    "description": "Pruebas integrales por caso de uso (CUS-01 a CUS-24). Se ejecutan en orden: cada carpeta usa variables de las anteriores.\nGenerado por tests/postman/generar-coleccion.mjs: no editar a mano, modificar el generador.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "runId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Preparación",
+      "description": "Salud de la API y sesión del administrador semilla (ADMIN_EMAIL / ADMIN_PASSWORD).",
+      "item": [
+        {
+          "name": "Salud de la API",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login administrador",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('runId', String(Date.now()));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Rol Administrador', () => pm.expect(j.usuario.roles).to.include('Administrador'));",
+                  "set('token_admin', j.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 CUS-02 Gestionar usuarios y roles",
+      "description": "RF-39. El administrador crea un usuario por rol para la prueba.",
+      "item": [
+        {
+          "name": "Crear usuario mesa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Tiene id y rol', () => { pm.expect(j.id).to.be.a('number'); pm.expect(j.roles).to.include('MesaPartes'); });",
+                  "set('id_mesa', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Prueba mesa {{runId}}\",\n  \"email\": \"mesa.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\",\n  \"roles\": [\"MesaPartes\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear usuario evaluador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Tiene id y rol', () => { pm.expect(j.id).to.be.a('number'); pm.expect(j.roles).to.include('Evaluador'); });",
+                  "set('id_evaluador', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Prueba evaluador {{runId}}\",\n  \"email\": \"evaluador.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\",\n  \"roles\": [\"Evaluador\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear usuario inspector",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Tiene id y rol', () => { pm.expect(j.id).to.be.a('number'); pm.expect(j.roles).to.include('Inspector'); });",
+                  "set('id_inspector', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Prueba inspector {{runId}}\",\n  \"email\": \"inspector.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\",\n  \"roles\": [\"Inspector\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear usuario autoridad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Tiene id y rol', () => { pm.expect(j.id).to.be.a('number'); pm.expect(j.roles).to.include('Autoridad'); });",
+                  "set('id_autoridad', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Prueba autoridad {{runId}}\",\n  \"email\": \"autoridad.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\",\n  \"roles\": [\"Autoridad\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear usuario titular",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Tiene id y rol', () => { pm.expect(j.id).to.be.a('number'); pm.expect(j.roles).to.include('Titular'); });",
+                  "set('id_titular', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Prueba titular {{runId}}\",\n  \"email\": \"titular.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\",\n  \"roles\": [\"Titular\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear usuario bloqueo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Tiene id y rol', () => { pm.expect(j.id).to.be.a('number'); pm.expect(j.roles).to.include('Titular'); });",
+                  "set('id_bloqueo', j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Prueba bloqueo {{runId}}\",\n  \"email\": \"bloqueo.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\",\n  \"roles\": [\"Titular\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Correo duplicado → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Duplicado\",\n  \"email\": \"mesa.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\",\n  \"roles\": [\"MesaPartes\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar evaluadores",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Incluye al evaluador creado', () => pm.expect(j.map((u) => u.id)).to.include(+pm.collectionVariables.get('id_evaluador')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios?rol=Evaluador",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ],
+              "query": [
+                {
+                  "key": "rol",
+                  "value": "Evaluador"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 CUS-01 Iniciar sesión (RNF-02, RNF-04)",
+      "description": "Inicio de sesión de cada rol, credenciales inválidas, bloqueo tras 5 intentos y control de acceso por rol.",
+      "item": [
+        {
+          "name": "Login mesa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Devuelve token y roles', () => { pm.expect(j.token).to.be.a('string'); pm.expect(j.usuario.roles).to.be.an('array').that.is.not.empty; });",
+                  "set('token_mesa', j.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"mesa.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login evaluador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Devuelve token y roles', () => { pm.expect(j.token).to.be.a('string'); pm.expect(j.usuario.roles).to.be.an('array').that.is.not.empty; });",
+                  "set('token_evaluador', j.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"evaluador.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login inspector",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Devuelve token y roles', () => { pm.expect(j.token).to.be.a('string'); pm.expect(j.usuario.roles).to.be.an('array').that.is.not.empty; });",
+                  "set('token_inspector', j.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"inspector.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login autoridad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Devuelve token y roles', () => { pm.expect(j.token).to.be.a('string'); pm.expect(j.usuario.roles).to.be.an('array').that.is.not.empty; });",
+                  "set('token_autoridad', j.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"autoridad.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login titular",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Devuelve token y roles', () => { pm.expect(j.token).to.be.a('string'); pm.expect(j.usuario.roles).to.be.an('array').that.is.not.empty; });",
+                  "set('token_titular', j.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"titular.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Contraseña incorrecta → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"mesa.{{runId}}@prueba.pe\",\n  \"password\": \"incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sin token → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Usuario en sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Es titular', () => pm.expect(j.roles).to.eql(['Titular']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RNF-02 intento fallido 1 → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bloqueo.{{runId}}@prueba.pe\",\n  \"password\": \"mala-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RNF-02 intento fallido 2 → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bloqueo.{{runId}}@prueba.pe\",\n  \"password\": \"mala-2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RNF-02 intento fallido 3 → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bloqueo.{{runId}}@prueba.pe\",\n  \"password\": \"mala-3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RNF-02 intento fallido 4 → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bloqueo.{{runId}}@prueba.pe\",\n  \"password\": \"mala-4\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RNF-02 intento fallido 5 → 423 bloqueada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 423', () => pm.response.to.have.status(423));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bloqueo.{{runId}}@prueba.pe\",\n  \"password\": \"mala-5\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RNF-02 contraseña correcta con cuenta bloqueada → 423",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 423', () => pm.response.to.have.status(423));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bloqueo.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RNF-04 titular no accede a la bandeja → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/bandeja",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "bandeja"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RNF-04 titular no accede a la bitácora → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bitacora",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bitacora"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RNF-04 mesa de partes no crea usuarios → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mesa}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"x\",\n  \"email\": \"x@x.pe\",\n  \"password\": \"Prueba123!\",\n  \"roles\": [\n    \"Administrador\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 CUS-05 Catálogo de requisitos (RF-13 a RF-15)",
+      "description": "Lectura del catálogo y versionado al modificar requisitos.",
+      "item": [
+        {
+          "name": "Tipos de establecimiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "const t = j.find((x) => !x.requiereInternamiento) || j[0];",
+                  "set('idTipoEst', t.idTipoEst);",
+                  "pm.test('Tiene vigencia en años', () => pm.expect(t.plazoVigenciaAnios).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/tipos-establecimiento",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "tipos-establecimiento"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tipos de solicitud",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "const c = (cod) => j.find((x) => x.codigo === cod).idTipoSolicitud;",
+                  "set('id_sol_inicial', c('INICIAL')); set('id_sol_renovacion', c('RENOVACION')); set('id_sol_modificacion', c('MODIFICACION'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/tipos-solicitud",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "tipos-solicitud"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Especialidades (servicios)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "set('servicio1', j[0].nombreEspecialidad);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/especialidades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "especialidades"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear requisito opcional",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "set('id_req_temp', j.idRequisito); set('version_catalogo', j.versionCatalogo);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreRequisito\": \"Requisito temporal {{runId}}\",\n  \"descripcion\": \"Creado por la prueba integral\",\n  \"baseLegal\": null,\n  \"obligatorio\": false,\n  \"formatos\": [\"pdf\"],\n  \"tieneVigencia\": false,\n  \"idTipoEst\": {{idTipoEst}},\n  \"idTipoSolicitud\": {{id_sol_modificacion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/requisitos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "requisitos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Modificar requisito crea nueva versión (RF-15)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('La versión del catálogo aumenta', () => pm.expect(j.versionCatalogo).to.be.above(+pm.collectionVariables.get('version_catalogo')));",
+                  "set('id_req_temp', j.idRequisito);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreRequisito\": \"Requisito temporal {{runId}} v2\",\n  \"descripcion\": null,\n  \"baseLegal\": null,\n  \"obligatorio\": false,\n  \"formatos\": [\"pdf\", \"jpg\"],\n  \"tieneVigencia\": false,\n  \"idTipoEst\": {{idTipoEst}},\n  \"idTipoSolicitud\": {{id_sol_modificacion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/requisitos/{{id_req_temp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "requisitos",
+                "{{id_req_temp}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Desactivar requisito",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/requisitos/{{id_req_temp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "requisitos",
+                "{{id_req_temp}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Titular no administra el catálogo → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/requisitos/{{id_req_temp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "requisitos",
+                "{{id_req_temp}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 CUS-03 Registrar titular (RF-01)",
+      "description": "",
+      "item": [
+        {
+          "name": "Titular aún no registrado → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/titulares/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "titulares",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar titular persona jurídica",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// RUC válido (módulo 11) y único por ejecución",
+                  "const b = '20' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');",
+                  "const w = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]; let s = 0; for (let i = 0; i < 10; i++) s += w[i] * +b[i];",
+                  "let d = 11 - (s % 11); if (d === 10) d = 0; if (d === 11) d = 1;",
+                  "pm.collectionVariables.set('ruc', b + d);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "set('id_titular', j.idTitular);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoPersona\": \"JURIDICA\",\n  \"tipoDoc\": \"RUC\",\n  \"numeroDoc\": \"{{ruc}}\",\n  \"ruc\": \"{{ruc}}\",\n  \"razonSocial\": \"Centro Médico Prueba {{runId}} S.A.C.\",\n  \"domicilioFiscal\": \"Av. Prueba 123, Lima\",\n  \"telefono\": \"014000000\",\n  \"correo\": \"titular.{{runId}}@prueba.pe\",\n  \"representanteLegal\": { \"tipoDoc\": \"DNI\", \"numeroDoc\": \"45678912\", \"nombres\": \"Representante\", \"apellidos\": \"Confidencial\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/titulares",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "titulares"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar dos veces → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipoPersona\": \"JURIDICA\", \"tipoDoc\": \"RUC\", \"numeroDoc\": \"{{ruc}}\", \"ruc\": \"{{ruc}}\",\n  \"razonSocial\": \"Duplicado\", \"domicilioFiscal\": \"x\", \"correo\": \"dup@prueba.pe\",\n  \"representanteLegal\": { \"tipoDoc\": \"DNI\", \"numeroDoc\": \"45678912\", \"nombres\": \"A\", \"apellidos\": \"B\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/titulares",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "titulares"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 CUS-04 / CUS-24 Establecimiento y RENIPRESS (RF-02 a RF-06)",
+      "description": "",
+      "item": [
+        {
+          "name": "CUS-24 código inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('No válido', () => pm.expect(j.valido).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"12345670\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/renipress/validar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "renipress",
+                "validar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "CUS-24 código válido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('codigoIpress', String(Math.floor(Math.random() * 9e6) + 1e6).padStart(7, '0') + String(1 + Math.floor(Math.random() * 9)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Válido', () => pm.expect(j.valido).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"codigo\": \"{{codigoIpress}}\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/renipress/validar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "renipress",
+                "validar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Establecimiento sin sedes → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idTipoEst\": {{idTipoEst}}, \"codigoIpress\": \"{{codigoIpress}}\", \"nombreEstablecimiento\": \"Sin sedes\",\n  \"directorMedico\": { \"nombres\": \"Dr. Prueba\", \"numeroColegiatura\": \"012345\" },\n  \"servicios\": [\"{{servicio1}}\"], \"sedes\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/establecimientos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "establecimientos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar establecimiento con sede",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "set('id_est', j.idEstablecimiento); set('id_sede', j.sedes[0].idSede);",
+                  "pm.test('RF-03 autoridad competente asignada', () => pm.expect(j.sedes[0].autoridadCompetente).to.be.a('string').and.not.empty);",
+                  "pm.test('Estado Registrado', () => pm.expect(j.estado).to.eql('Registrado'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idTipoEst\": {{idTipoEst}},\n  \"codigoIpress\": \"{{codigoIpress}}\",\n  \"nombreEstablecimiento\": \"Centro Médico Prueba {{runId}}\",\n  \"directorMedico\": { \"nombres\": \"Dr. Juan Prueba\", \"numeroColegiatura\": \"012345\" },\n  \"servicios\": [\"{{servicio1}}\"],\n  \"telefono\": \"014000000\",\n  \"email\": \"contacto.{{runId}}@prueba.pe\",\n  \"horarioAtencion\": \"Lun-Vie 8:00-18:00\",\n  \"sedes\": [\n    { \"nombre\": \"Sede principal\", \"direccion\": \"Av. Brasil 500\", \"departamento\": \"Lima\", \"provincia\": \"Lima\", \"distrito\": \"Breña\", \"ubigeo\": \"150105\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/establecimientos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "establecimientos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RF-06 mesa de partes busca por RUC",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Encuentra el establecimiento', () => pm.expect(j.map((e) => e.idEstablecimiento)).to.include(+pm.collectionVariables.get('id_est')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mesa}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/establecimientos?ruc={{ruc}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "establecimientos"
+              ],
+              "query": [
+                {
+                  "key": "ruc",
+                  "value": "{{ruc}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 CUS-06 Registrar solicitud (RF-07, RF-08, RF-16)",
+      "description": "",
+      "item": [
+        {
+          "name": "RF-08 requisitos del catálogo vigente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Hay requisitos obligatorios', () => pm.expect(j.filter((r) => r.obligatorio)).to.not.be.empty);",
+                  "set('reqs_inicial', JSON.stringify(j.filter((r) => r.obligatorio).map((r) => ({ idRequisito: r.idRequisito, tieneVigencia: r.tieneVigencia }))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/requisitos?idTipoEst={{idTipoEst}}&idTipoSolicitud={{id_sol_inicial}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "requisitos"
+              ],
+              "query": [
+                {
+                  "key": "idTipoEst",
+                  "value": "{{idTipoEst}}"
+                },
+                {
+                  "key": "idTipoSolicitud",
+                  "value": "{{id_sol_inicial}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4a: sin requisitos obligatorios → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{\"idEstablecimiento\": {{id_est}}, \"idSede\": {{id_sede}}, \"idTipoSolicitud\": {{id_sol_inicial}}, \"documentos\": []}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/solicitudes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "solicitudes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar solicitud con documentos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Un archivo por cada requisito obligatorio del catálogo vigente",
+                  "const reqsArchivos = JSON.parse(pm.collectionVariables.get('reqs_inicial') || '[]');",
+                  "pm.request.body.formdata.remove((p) => p.key === 'archivos');",
+                  "reqsArchivos.forEach(() =>pm.request.body.formdata.add({ key: 'archivos', type: 'file', src: pm.environment.get('archivoPdf') || 'archivos/documento.pdf' }));",
+                  "const reqs = JSON.parse(pm.collectionVariables.get('reqs_inicial'));",
+                  "const g = (k) => pm.collectionVariables.get(k);",
+                  "pm.collectionVariables.set('datos_solicitud', JSON.stringify({",
+                  "  idEstablecimiento: +g('id_est'), idSede: +g('id_sede'), idTipoSolicitud: +g('id_sol_inicial'),",
+                  "  documentos: reqs.map((r) => ({ idRequisito: r.idRequisito, tipoDocumento: 'Certificado', emisor: 'Municipalidad de prueba', fechaEmision: '2026-10-01', fechaVencimiento: r.tieneVigencia ? '2028-12-31' : null })),",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado Registrado', () => pm.expect(j.estado).to.eql('Registrado'));",
+                  "pm.test('Número de expediente único', () => pm.expect(j.numeroExpediente).to.match(/^EXP-\\d{4}-\\d+$/));",
+                  "set('id_exp', j.idSolicitud); set('num_exp', j.numeroExpediente);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{{datos_solicitud}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/solicitudes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "solicitudes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mis solicitudes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Incluye el expediente', () => pm.expect(j.map((x) => x.idSolicitud)).to.include(+pm.collectionVariables.get('id_exp')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/solicitudes/mias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "solicitudes",
+                "mias"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 CUS-07 / CUS-08 Admisibilidad y asignación (RF-09 a RF-11)",
+      "description": "",
+      "item": [
+        {
+          "name": "Bandeja de mesa de partes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Contiene el expediente', () => pm.expect(j.map((x) => x.idSolicitud)).to.include(+pm.collectionVariables.get('id_exp')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mesa}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/bandeja",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "bandeja"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admisibilidad sin recibir → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mesa}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resultado\": \"Admitido\",\n  \"motivo\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/admisibilidad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "admisibilidad"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recibir expediente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado EnRevisionAdmisibilidad', () => pm.expect(j.estado).to.eql('EnRevisionAdmisibilidad'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mesa}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/recibir",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "recibir"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Observar por requisito incompleto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado Observado', () => pm.expect(j.estado).to.eql('Observado'));",
+                  "set('id_obs_adm', j.observaciones.find((o) => o.origen === 'Admisibilidad').idObservacion);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mesa}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resultado\": \"Observado\",\n  \"motivo\": \"Requisitos incompletos\",\n  \"observaciones\": [\n    {\n      \"descripcion\": \"La declaración jurada no está firmada\",\n      \"severidad\": \"Moderada\",\n      \"plazoDias\": 10\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/admisibilidad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "admisibilidad"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Titular completa el requisito (CUS-13)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Subsanada', () => pm.expect(j.estado).to.eql('Subsanada'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{\"comentario\": \"Se adjunta la declaración firmada\", \"reemplazaIdRequisito\": null}"
+                },
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": "archivos/documento.pdf"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/observaciones/{{id_obs_adm}}/subsanacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "observaciones",
+                "{{id_obs_adm}}",
+                "subsanacion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Vuelve a revisión de admisibilidad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado EnRevisionAdmisibilidad', () => pm.expect(j.estado).to.eql('EnRevisionAdmisibilidad'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admitir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado Admitido', () => pm.expect(j.estado).to.eql('Admitido'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mesa}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resultado\": \"Admitido\",\n  \"motivo\": \"Requisitos completos\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/admisibilidad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "admisibilidad"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Asignar evaluador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado EnEvaluacion', () => pm.expect(j.estado).to.eql('EnEvaluacion'));",
+                  "pm.test('Evaluador asignado', () => pm.expect(j.idEvaluador).to.eql(+pm.collectionVariables.get('id_evaluador')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mesa}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idEvaluador\": {{id_evaluador}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/asignar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "asignar"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 CUS-09 / CUS-12 Evaluación documental (RF-18, RF-24, RF-25)",
+      "description": "",
+      "item": [
+        {
+          "name": "Evaluador consulta el expediente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Tiene documentos', () => pm.expect(j.documentos).to.not.be.empty);",
+                  "set('id_doc1', j.documentos[0].idDocumento); set('id_req_doc1', j.documentos[0].idRequisito);",
+                  "set('docs_eval', JSON.stringify(j.documentos.map((d) => d.idDocumento)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Documento no conforme sin observación → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"documentos\": [{ \"idDocumento\": {{id_doc1}}, \"conforme\": false }], \"observaciones\": [] }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/evaluacion-documental",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "evaluacion-documental"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Evaluar con observación",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ids = JSON.parse(pm.collectionVariables.get('docs_eval')); const d1 = +pm.collectionVariables.get('id_doc1');",
+                  "pm.collectionVariables.set('cuerpo_eval', JSON.stringify({ documentos: ids.map((id) => ({ idDocumento: id, conforme: id !== d1, comentario: id === d1 ? 'Ilegible' : '' })), observaciones: [{ descripcion: 'El documento presentado es ilegible', severidad: 'Moderada', plazoDias: 10 }] }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado Observado', () => pm.expect(j.estado).to.eql('Observado'));",
+                  "set('id_obs_doc', j.observaciones.find((o) => o.origen === 'Documental').idObservacion);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{cuerpo_eval}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/evaluacion-documental",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "evaluacion-documental"
+              ]
+            }
+          }
+        },
+        {
+          "name": "No se programa inspección con observaciones → 409",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('fecha_insp', new Date(Date.now() + 3 * 86400000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idSede\": {{id_sede}}, \"fechaProgramada\": \"{{fecha_insp}}\", \"idInspectores\": [{{id_inspector}}], \"tipoInspeccion\": \"Inicial\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/inspecciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "inspecciones"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 CUS-13 / CUS-14 Subsanación y verificación (RF-17, RF-26, RF-27)",
+      "description": "",
+      "item": [
+        {
+          "name": "Subsanar reemplazando el documento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Subsanada', () => pm.expect(j.estado).to.eql('Subsanada'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{\"comentario\": \"Se reemplaza por una copia legible\", \"reemplazaIdRequisito\": {{id_req_doc1}}}"
+                },
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": "archivos/documento.pdf"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/observaciones/{{id_obs_doc}}/subsanacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "observaciones",
+                "{{id_obs_doc}}",
+                "subsanacion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Expediente subsanado con versión 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado Subsanado', () => pm.expect(j.estado).to.eql('Subsanado'));",
+                  "const d = j.documentos.find((x) => x.idRequisito === +pm.collectionVariables.get('id_req_doc1'));",
+                  "pm.test('RF-17 nueva versión', () => pm.expect(d.version).to.eql(2));",
+                  "set('id_doc1_v2', d.idDocumento);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RF-17 se conserva la versión anterior",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Dos versiones', () => pm.expect(j.length).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documentos/{{id_doc1_v2}}/versiones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documentos",
+                "{{id_doc1_v2}}",
+                "versiones"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verificar: no levantada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('No levantada', () => pm.expect(j.estado).to.eql('NoLevantada'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resultado\": \"NoLevantada\",\n  \"comentario\": \"Falta el sello del emisor\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/observaciones/{{id_obs_doc}}/verificacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "observaciones",
+                "{{id_obs_doc}}",
+                "verificacion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Expediente vuelve a Observado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado Observado', () => pm.expect(j.estado).to.eql('Observado'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Subsanar nuevamente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{\"comentario\": \"Se adjunta constancia del sello\", \"reemplazaIdRequisito\": null}"
+                },
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": "archivos/foto.jpg"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/observaciones/{{id_obs_doc}}/subsanacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "observaciones",
+                "{{id_obs_doc}}",
+                "subsanacion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verificar: levantada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Levantada', () => pm.expect(j.estado).to.eql('Levantada'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resultado\": \"Levantada\",\n  \"comentario\": \"Conforme\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/observaciones/{{id_obs_doc}}/verificacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "observaciones",
+                "{{id_obs_doc}}",
+                "verificacion"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 CUS-10 / CUS-11 Inspección (RF-20 a RF-24)",
+      "description": "",
+      "item": [
+        {
+          "name": "Programar inspección",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('fecha_insp', new Date(Date.now() + 3 * 86400000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "set('id_insp', j.idInspeccion);",
+                  "pm.test('RF-22 lista de verificación generada', () => pm.expect(j.listaVerificacion).to.not.be.empty);",
+                  "pm.test('Programada', () => pm.expect(j.estado).to.eql('Programada'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idSede\": {{id_sede}}, \"fechaProgramada\": \"{{fecha_insp}}\", \"idInspectores\": [{{id_inspector}}], \"tipoInspeccion\": \"Inicial\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/inspecciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "inspecciones"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Expediente con inspección programada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado InspeccionProgramada', () => pm.expect(j.estado).to.eql('InspeccionProgramada'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bandeja del inspector",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Incluye la inspección', () => pm.expect(j.map((i) => i.idInspeccion)).to.include(+pm.collectionVariables.get('id_insp')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inspector}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inspecciones/mias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inspecciones",
+                "mias"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3a: no se pudo realizar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('No realizada', () => pm.expect(j.estado).to.eql('NoRealizada'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inspector}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Local cerrado en el horario programado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/inspecciones/{{id_insp}}/no-realizada",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inspecciones",
+                "{{id_insp}}",
+                "no-realizada"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RF-21 reprogramar",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('fecha_insp', new Date(Date.now() + 5 * 86400000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Reprogramada', () => pm.expect(j.estado).to.eql('Reprogramada'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"fechaProgramada\": \"{{fecha_insp}}\", \"motivo\": \"Local cerrado en la primera visita\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/inspecciones/{{id_insp}}/reprogramar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inspecciones",
+                "{{id_insp}}",
+                "reprogramar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Inspector abre la lista de verificación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "set('items_insp', JSON.stringify(j.listaVerificacion.map((i) => i.idItem)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inspector}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inspecciones/{{id_insp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inspecciones",
+                "{{id_insp}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resultado sin acta → 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const items = JSON.parse(pm.collectionVariables.get('items_insp'));",
+                  "pm.collectionVariables.set('respuestas_insp', JSON.stringify(items.map((id) => ({ idItem: id, respuesta: 'SI' }))));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inspector}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{\"respuestas\": {{respuestas_insp}}, \"hallazgos\": [], \"conclusion\": \"Conforme\"}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/inspecciones/{{id_insp}}/resultado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inspecciones",
+                "{{id_insp}}",
+                "resultado"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar resultado con hallazgo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const items = JSON.parse(pm.collectionVariables.get('items_insp'));",
+                  "pm.collectionVariables.set('respuestas_insp', JSON.stringify(items.map((id) => ({ idItem: id, respuesta: 'SI' }))));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Realizada', () => pm.expect(j.estado).to.eql('Realizada'));",
+                  "pm.test('Evidencias guardadas', () => pm.expect(j.evidencias.length).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inspector}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{\"respuestas\": {{respuestas_insp}}, \"hallazgos\": [{\"descripcion\": \"Falta señalización en la escalera\", \"severidad\": \"Leve\", \"plazoDias\": 5}], \"conclusion\": \"ConObservaciones\"}"
+                },
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": "archivos/documento.pdf"
+                },
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": "archivos/foto.jpg"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/inspecciones/{{id_insp}}/resultado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inspecciones",
+                "{{id_insp}}",
+                "resultado"
+              ]
+            }
+          }
+        },
+        {
+          "name": "6a: el expediente pasa a Observado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado Observado', () => pm.expect(j.estado).to.eql('Observado'));",
+                  "set('id_obs_insp', j.observaciones.find((o) => o.origen === 'Inspeccion').idObservacion);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Informe con observaciones abiertas → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conclusion\": \"Favorable\",\n  \"resumen\": \"Intento de informe con observaciones abiertas.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/informe-tecnico",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "informe-tecnico"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Titular subsana el hallazgo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{\"comentario\": \"Se instaló la señalización\", \"reemplazaIdRequisito\": null}"
+                },
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": "archivos/foto.jpg"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/observaciones/{{id_obs_insp}}/subsanacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "observaciones",
+                "{{id_obs_insp}}",
+                "subsanacion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "CUS-14 el inspector verifica",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Levantada', () => pm.expect(j.estado).to.eql('Levantada'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inspector}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resultado\": \"Levantada\",\n  \"comentario\": \"Verificado con fotografías\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/observaciones/{{id_obs_insp}}/verificacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "observaciones",
+                "{{id_obs_insp}}",
+                "verificacion"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 CUS-15 / CUS-16 Informe técnico y decisión (RF-28 a RF-32)",
+      "description": "",
+      "item": [
+        {
+          "name": "Resumen demasiado corto → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conclusion\": \"Favorable\",\n  \"resumen\": \"Corto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/informe-tecnico",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "informe-tecnico"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar informe técnico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado EnDecision', () => pm.expect(j.estado).to.eql('EnDecision'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conclusion\": \"Favorable\",\n  \"resumen\": \"Documentación conforme tras subsanación e inspección con hallazgo levantado.\",\n  \"recomendaciones\": \"Aprobar\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/informe-tecnico",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "informe-tecnico"
+              ]
+            }
+          }
+        },
+        {
+          "name": "El titular no decide → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{\"resultado\": \"Aprobado\", \"fundamento\": \"x\", \"numeroResolucion\": \"x\", \"serviciosAutorizados\": []}"
+                },
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": "archivos/documento.pdf"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "decision"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sin resolución adjunta → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_autoridad}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{\"resultado\": \"Aprobado\", \"fundamento\": \"Informe favorable\", \"numeroResolucion\": \"RD-{{runId}}\", \"serviciosAutorizados\": [\"{{servicio1}}\"]}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "decision"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Aprobar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado Aprobado', () => pm.expect(j.estado).to.eql('Aprobado'));",
+                  "pm.test('Decisión registrada', () => pm.expect(j.decision.numeroResolucion).to.eql('RD-' + pm.collectionVariables.get('runId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_autoridad}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{\"resultado\": \"Aprobado\", \"fundamento\": \"Informe técnico favorable\", \"numeroResolucion\": \"RD-{{runId}}\", \"serviciosAutorizados\": [\"{{servicio1}}\"]}"
+                },
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": "archivos/documento.pdf"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "decision"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RF-32 autorización otorgada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "const a = j.find((x) => x.idEstablecimiento === +pm.collectionVariables.get('id_est'));",
+                  "pm.test('Vigente con servicios', () => { pm.expect(a.estado).to.eql('Vigente'); pm.expect(a.serviciosAutorizados).to.include(pm.collectionVariables.get('servicio1')); });",
+                  "set('id_aut', a.idAutorizacion); set('num_aut', a.numeroAutorizacion);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/autorizaciones/mias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "autorizaciones",
+                "mias"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 RF-30 No se aprueba con requisitos sin cumplir",
+      "description": "Segundo expediente (modificación) con un documento no conforme que no se reemplaza.",
+      "item": [
+        {
+          "name": "Requisitos de modificación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Hay requisitos obligatorios', () => pm.expect(j.filter((r) => r.obligatorio)).to.not.be.empty);",
+                  "set('reqs_mod', JSON.stringify(j.filter((r) => r.obligatorio).map((r) => ({ idRequisito: r.idRequisito, tieneVigencia: r.tieneVigencia }))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/requisitos?idTipoEst={{idTipoEst}}&idTipoSolicitud={{id_sol_modificacion}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "requisitos"
+              ],
+              "query": [
+                {
+                  "key": "idTipoEst",
+                  "value": "{{idTipoEst}}"
+                },
+                {
+                  "key": "idTipoSolicitud",
+                  "value": "{{id_sol_modificacion}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar modificación",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Un archivo por cada requisito obligatorio del catálogo vigente",
+                  "const reqsArchivos = JSON.parse(pm.collectionVariables.get('reqs_mod') || '[]');",
+                  "pm.request.body.formdata.remove((p) => p.key === 'archivos');",
+                  "reqsArchivos.forEach(() =>pm.request.body.formdata.add({ key: 'archivos', type: 'file', src: pm.environment.get('archivoPdf') || 'archivos/documento.pdf' }));",
+                  "const reqs = JSON.parse(pm.collectionVariables.get('reqs_mod'));",
+                  "const g = (k) => pm.collectionVariables.get(k);",
+                  "pm.collectionVariables.set('datos_solicitud', JSON.stringify({",
+                  "  idEstablecimiento: +g('id_est'), idSede: +g('id_sede'), idTipoSolicitud: +g('id_sol_modificacion'),",
+                  "  documentos: reqs.map((r) => ({ idRequisito: r.idRequisito, tipoDocumento: 'Certificado', emisor: 'Municipalidad de prueba', fechaEmision: '2026-10-01', fechaVencimiento: r.tieneVigencia ? '2028-12-31' : null })),",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "set('id_exp2', j.idSolicitud);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{{datos_solicitud}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/solicitudes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "solicitudes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recibir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mesa}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp2}}/recibir",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp2}}",
+                "recibir"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admitir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mesa}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resultado\": \"Admitido\",\n  \"motivo\": \"Completo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp2}}/admisibilidad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp2}}",
+                "admisibilidad"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Asignar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "set('id_doc2', j.documentos[0].idDocumento);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_mesa}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idEvaluador\": {{id_evaluador}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp2}}/asignar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp2}}",
+                "asignar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Documento no conforme",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "set('id_obs2', j.observaciones[0].idObservacion);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"documentos\": [{ \"idDocumento\": {{id_doc2}}, \"conforme\": false }], \"observaciones\": [{ \"descripcion\": \"Documento vencido\", \"severidad\": \"Grave\", \"plazoDias\": 5 }] }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp2}}/evaluacion-documental",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp2}}",
+                "evaluacion-documental"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Subsanar sin reemplazar el documento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{\"comentario\": \"Adjunto aclaración\", \"reemplazaIdRequisito\": null}"
+                },
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": "archivos/documento.pdf"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/observaciones/{{id_obs2}}/subsanacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "observaciones",
+                "{{id_obs2}}",
+                "subsanacion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Levantar observación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resultado\": \"Levantada\",\n  \"comentario\": \"Aclaración recibida\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/observaciones/{{id_obs2}}/verificacion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "observaciones",
+                "{{id_obs2}}",
+                "verificacion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Programar inspección",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('fecha_insp2', new Date(Date.now() + 2 * 86400000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "set('id_insp2', j.idInspeccion); set('items_insp2', JSON.stringify(j.listaVerificacion.map((i) => i.idItem)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idSede\": {{id_sede}}, \"fechaProgramada\": \"{{fecha_insp2}}\", \"idInspectores\": [{{id_inspector}}], \"tipoInspeccion\": \"Inicial\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp2}}/inspecciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp2}}",
+                "inspecciones"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Inspección conforme",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const items = JSON.parse(pm.collectionVariables.get('items_insp2'));",
+                  "pm.collectionVariables.set('respuestas_insp2', JSON.stringify(items.map((id) => ({ idItem: id, respuesta: 'SI' }))));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_inspector}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{\"respuestas\": {{respuestas_insp2}}, \"hallazgos\": [], \"conclusion\": \"Conforme\"}"
+                },
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": "archivos/documento.pdf"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/inspecciones/{{id_insp2}}/resultado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inspecciones",
+                "{{id_insp2}}",
+                "resultado"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Informe técnico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado EnDecision', () => pm.expect(j.estado).to.eql('EnDecision'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conclusion\": \"Favorable\",\n  \"resumen\": \"Inspección conforme; revisar requisito documental.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp2}}/informe-tecnico",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp2}}",
+                "informe-tecnico"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RF-30 aprobar → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_autoridad}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{\"resultado\": \"Aprobado\", \"fundamento\": \"x\", \"numeroResolucion\": \"RD-M-{{runId}}\", \"serviciosAutorizados\": [\"{{servicio1}}\"]}"
+                },
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": "archivos/documento.pdf"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp2}}/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp2}}",
+                "decision"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Denegar sí está permitido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Estado Denegado', () => pm.expect(j.estado).to.eql('Denegado'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_autoridad}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{\"resultado\": \"Denegado\", \"fundamento\": \"Requisito obligatorio no subsanado\", \"numeroResolucion\": \"RD-M-{{runId}}\", \"serviciosAutorizados\": []}"
+                },
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": "archivos/documento.pdf"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp2}}/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp2}}",
+                "decision"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 CUS-17 Solicitar renovación (RF-12)",
+      "description": "",
+      "item": [
+        {
+          "name": "Requisitos de renovación",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Hay requisitos obligatorios', () => pm.expect(j.filter((r) => r.obligatorio)).to.not.be.empty);",
+                  "set('reqs_ren', JSON.stringify(j.filter((r) => r.obligatorio).map((r) => ({ idRequisito: r.idRequisito, tieneVigencia: r.tieneVigencia }))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/catalogos/requisitos?idTipoEst={{idTipoEst}}&idTipoSolicitud={{id_sol_renovacion}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogos",
+                "requisitos"
+              ],
+              "query": [
+                {
+                  "key": "idTipoEst",
+                  "value": "{{idTipoEst}}"
+                },
+                {
+                  "key": "idTipoSolicitud",
+                  "value": "{{id_sol_renovacion}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Renovación sin autorización anterior → 400",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Un archivo por cada requisito obligatorio del catálogo vigente",
+                  "const reqsArchivos = JSON.parse(pm.collectionVariables.get('reqs_ren') || '[]');",
+                  "pm.request.body.formdata.remove((p) => p.key === 'archivos');",
+                  "reqsArchivos.forEach(() =>pm.request.body.formdata.add({ key: 'archivos', type: 'file', src: pm.environment.get('archivoPdf') || 'archivos/documento.pdf' }));",
+                  "const reqs = JSON.parse(pm.collectionVariables.get('reqs_ren'));",
+                  "const g = (k) => pm.collectionVariables.get(k);",
+                  "pm.collectionVariables.set('datos_solicitud', JSON.stringify({",
+                  "  idEstablecimiento: +g('id_est'), idSede: +g('id_sede'), idTipoSolicitud: +g('id_sol_renovacion'),",
+                  "  documentos: reqs.map((r) => ({ idRequisito: r.idRequisito, tipoDocumento: 'Certificado', emisor: 'Municipalidad de prueba', fechaEmision: '2026-10-01', fechaVencimiento: r.tieneVigencia ? '2028-12-31' : null })),",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{{datos_solicitud}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/solicitudes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "solicitudes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Renovación vinculada",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Un archivo por cada requisito obligatorio del catálogo vigente",
+                  "const reqsArchivos = JSON.parse(pm.collectionVariables.get('reqs_ren') || '[]');",
+                  "pm.request.body.formdata.remove((p) => p.key === 'archivos');",
+                  "reqsArchivos.forEach(() =>pm.request.body.formdata.add({ key: 'archivos', type: 'file', src: pm.environment.get('archivoPdf') || 'archivos/documento.pdf' }));",
+                  "const reqs = JSON.parse(pm.collectionVariables.get('reqs_ren'));",
+                  "const g = (k) => pm.collectionVariables.get(k);",
+                  "pm.collectionVariables.set('datos_solicitud', JSON.stringify({",
+                  "  idEstablecimiento: +g('id_est'), idSede: +g('id_sede'), idTipoSolicitud: +g('id_sol_renovacion'), idAutorizacionAnterior: +g('id_aut'),",
+                  "  documentos: reqs.map((r) => ({ idRequisito: r.idRequisito, tipoDocumento: 'Certificado', emisor: 'Municipalidad de prueba', fechaEmision: '2026-10-01', fechaVencimiento: r.tieneVigencia ? '2028-12-31' : null })),",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "set('id_exp_ren', j.idSolicitud);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "datos",
+                  "type": "text",
+                  "value": "{{datos_solicitud}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/solicitudes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "solicitudes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "El expediente guarda la autorización anterior",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Vinculada', () => pm.expect(j.idAutorizacionAnterior).to.eql(+pm.collectionVariables.get('id_aut')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp_ren}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp_ren}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 CUS-18 Cambio de datos (RF-34, RF-35)",
+      "description": "",
+      "item": [
+        {
+          "name": "Registrar cambio de dirección",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Conserva el valor anterior', () => pm.expect(j.valorAnterior).to.eql('Av. Brasil 500'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"campo\": \"direccion\",\n  \"valorNuevo\": \"Av. Brasil 520\",\n  \"sustento\": \"Renumeración municipal\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/establecimientos/{{id_est}}/cambios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "establecimientos",
+                "{{id_est}}",
+                "cambios"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Historial de cambios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Tiene el cambio', () => pm.expect(j.length).to.be.at.least(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/establecimientos/{{id_est}}/cambios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "establecimientos",
+                "{{id_est}}",
+                "cambios"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Línea de tiempo del establecimiento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Con eventos', () => pm.expect(j).to.not.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/establecimientos/{{id_est}}/linea-tiempo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "establecimientos",
+                "{{id_est}}",
+                "linea-tiempo"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 CUS-19 / CUS-20 Expediente, bandejas y documentos (RF-18, RF-19, RF-33, RF-35, RF-36)",
+      "description": "",
+      "item": [
+        {
+          "name": "Línea de tiempo del expediente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Con eventos', () => pm.expect(j.length).to.be.above(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/{{id_exp}}/linea-tiempo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "{{id_exp}}",
+                "linea-tiempo"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bandeja del evaluador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Expedientes asignados', () => pm.expect(j.map((x) => x.idSolicitud)).to.include(+pm.collectionVariables.get('id_exp')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_evaluador}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/bandeja",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "bandeja"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bandeja de la autoridad filtrada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Solo aprobados', () => pm.expect(j.every((x) => x.estado === 'Aprobado')).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_autoridad}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/expedientes/bandeja?estado=Aprobado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "expedientes",
+                "bandeja"
+              ],
+              "query": [
+                {
+                  "key": "estado",
+                  "value": "Aprobado"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "RF-18 enlace de descarga firmado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Devuelve URL', () => pm.expect(j.url).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documentos/{{id_doc1_v2}}/descarga",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documentos",
+                "{{id_doc1_v2}}",
+                "descarga"
+              ]
+            }
+          }
+        },
+        {
+          "name": "RF-19 alertas de documentos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Lista', () => pm.expect(j).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documentos/alertas?dias=30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documentos",
+                "alertas"
+              ],
+              "query": [
+                {
+                  "key": "dias",
+                  "value": "30"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "RF-33 alertas de autorizaciones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Lista', () => pm.expect(j).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_autoridad}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/autorizaciones/alertas?dias=90",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "autorizaciones",
+                "alertas"
+              ],
+              "query": [
+                {
+                  "key": "dias",
+                  "value": "90"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 CUS-21 Consulta pública (RF-37, RF-38, RNF-10)",
+      "description": "Sin token.",
+      "item": [
+        {
+          "name": "Buscar por número de autorización",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Un resultado vigente', () => { pm.expect(j.length).to.eql(1); pm.expect(j[0].estadoAutorizacion).to.eql('Vigente'); });",
+                  "pm.test('RNF-10 sin datos personales ni internos', () => {",
+                  "  const prohibidos = ['ruc', 'rucTitular', 'representanteLegal', 'idTitular', 'codigoIpress', 'observaciones', 'documentos', 'directorMedico'];",
+                  "  prohibidos.forEach((k) => pm.expect(j[0]).to.not.have.property(k));",
+                  "  pm.expect(pm.response.text()).to.not.include('Confidencial');",
+                  "  pm.expect(pm.response.text()).to.not.include(pm.collectionVariables.get('ruc'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/publico/establecimientos?numeroAutorizacion={{num_aut}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publico",
+                "establecimientos"
+              ],
+              "query": [
+                {
+                  "key": "numeroAutorizacion",
+                  "value": "{{num_aut}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar por RUC sin exponerlo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Encuentra', () => pm.expect(j.length).to.be.at.least(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/publico/establecimientos?ruc={{ruc}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publico",
+                "establecimientos"
+              ],
+              "query": [
+                {
+                  "key": "ruc",
+                  "value": "{{ruc}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sin criterios → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/publico/establecimientos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "publico",
+                "establecimientos"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 CUS-22 / CUS-23 Bitácora y reportes (RF-41, RF-42)",
+      "description": "",
+      "item": [
+        {
+          "name": "Bitácora de cambios de estado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Registra cambios de estado', () => pm.expect(j.total).to.be.above(10));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bitacora?accion=CAMBIAR_ESTADO&pagina=1&tamanoPagina=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bitacora"
+              ],
+              "query": [
+                {
+                  "key": "accion",
+                  "value": "CAMBIAR_ESTADO"
+                },
+                {
+                  "key": "pagina",
+                  "value": "1"
+                },
+                {
+                  "key": "tamanoPagina",
+                  "value": "50"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bitácora por usuario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Tiene registros del titular', () => pm.expect(j.items).to.not.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bitacora?usuario=titular.{{runId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bitacora"
+              ],
+              "query": [
+                {
+                  "key": "usuario",
+                  "value": "titular.{{runId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reporte por estado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Incluye aprobados', () => pm.expect(j.map((r) => r.clave)).to.include('Aprobado'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_autoridad}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reportes/expedientes-por-estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reportes",
+                "expedientes-por-estado"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reporte por jurisdicción",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Con datos', () => pm.expect(j).to.not.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reportes/expedientes-por-jurisdiccion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reportes",
+                "expedientes-por-jurisdiccion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tiempos de atención",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Hay resueltos', () => pm.expect(j.reduce((a, t) => a + t.expedientesResueltos, 0)).to.be.at.least(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reportes/tiempos-atencion",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reportes",
+                "tiempos-atencion"
+              ]
+            }
+          }
+        },
+        {
+          "name": "El titular no ve reportes → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reportes/expedientes-por-estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reportes",
+                "expedientes-por-estado"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
