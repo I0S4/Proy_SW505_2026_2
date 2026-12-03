@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AutorizacionSanitaria.Api/AutorizacionSanitaria.Api.csproj" />
+    <Project Path="src/AutorizacionSanitaria.Datos/AutorizacionSanitaria.Datos.csproj" />
+    <Project Path="src/AutorizacionSanitaria.Documentos/AutorizacionSanitaria.Documentos.csproj" />
+    <Project Path="src/AutorizacionSanitaria.Dominio/AutorizacionSanitaria.Dominio.csproj" />
+    <Project Path="src/AutorizacionSanitaria.Integracion/AutorizacionSanitaria.Integracion.csproj" />
+    <Project Path="src/AutorizacionSanitaria.Negocio/AutorizacionSanitaria.Negocio.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AutorizacionSanitaria.Negocio.Tests/AutorizacionSanitaria.Negocio.Tests.csproj" />
+  </Folder>
+</Solution>

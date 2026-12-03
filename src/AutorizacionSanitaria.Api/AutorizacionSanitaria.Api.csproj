@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../AutorizacionSanitaria.Negocio/AutorizacionSanitaria.Negocio.csproj" />
+    <ProjectReference Include="../AutorizacionSanitaria.Datos/AutorizacionSanitaria.Datos.csproj" />
+    <ProjectReference Include="../AutorizacionSanitaria.Integracion/AutorizacionSanitaria.Integracion.csproj" />
+    <ProjectReference Include="../AutorizacionSanitaria.Documentos/AutorizacionSanitaria.Documentos.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" />
+  </ItemGroup>
+</Project>
