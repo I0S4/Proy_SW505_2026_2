@@ -1,20 +1,20 @@
-// Un objeto por módulo; cada función es un endpoint de docs/contrato-api.md.
-// Convención multipart: el campo "datos" lleva el JSON y "archivos" los ficheros,
-// en el mismo orden que el arreglo de metadatos correspondiente.
+// Patrón Facade (Fachada): un objeto por módulo oculta a las pantallas los detalles HTTP
+// (rutas, verbos, multipart, token). Cada función es un endpoint de docs/contrato-api.md.
+// Las pantallas solo llaman, p. ej., expedientesApi.recibir(id).
+import { ConstructorMultipart } from '../patrones/constructorMultipart';
 import { http } from './client';
 import type * as T from './types';
 
-function multipart(datos: unknown, archivos: File[] = [], campo = 'archivos'): FormData {
-  const form = new FormData();
-  form.append('datos', JSON.stringify(datos));
-  for (const f of archivos) form.append(campo, f, f.name);
-  return form;
-}
+/** Convención multipart del contrato, armada con el patrón Builder. */
+const multipart = (datos: unknown, archivos: readonly File[] = []) => new ConstructorMultipart().datos(datos).archivos(archivos).construir();
 
 // ---------- Seguridad (CUS-01, CUS-02) ----------
 export const authApi = {
   login: (req: T.LoginRequest) =>
     http.post<T.LoginResponse>('/auth/login', req, { skipAuthRedirect: true }),
+  /** Registro público: la cuenta siempre se crea con el rol Titular y queda con sesión iniciada. */
+  registrar: (req: T.RegistroCuenta) =>
+    http.post<T.LoginResponse>('/auth/registro', req, { skipAuthRedirect: true }),
   logout: () => http.post<void>('/auth/logout'),
   me: () => http.get<T.Usuario>('/auth/me'),
 };

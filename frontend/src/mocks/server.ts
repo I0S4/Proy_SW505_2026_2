@@ -376,6 +376,26 @@ ruta('POST', '/auth/login', null, ({ body }) => {
   bitacora(u, 'LOGIN', 'Usuario', u.id);
   return { token: `mock.${u.id}.${exp}`, expiraEn: new Date(exp).toISOString(), usuario: publico(u) } satisfies T.LoginResponse;
 });
+/** Registro público de cuentas: siempre Titular, aunque el cuerpo traiga otros roles (RNF-04). */
+ruta('POST', '/auth/registro', null, ({ body }) => {
+  const b = (body ?? {}) as T.RegistroCuenta;
+  validar({
+    nombre: !b.nombre?.trim() && 'El nombre es obligatorio.',
+    email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email ?? '') && 'Correo no válido.',
+    password:
+      !(/.{8,}/.test(b.password ?? '') && /[A-Z]/.test(b.password ?? '') && /[a-z]/.test(b.password ?? '') && /\d/.test(b.password ?? '') && /[^A-Za-z0-9]/.test(b.password ?? '')) &&
+      'La contraseña debe tener al menos 8 caracteres, con mayúscula, minúscula, número y símbolo.',
+  });
+  const email = b.email.trim();
+  if (db.usuarios.some((x) => x.email.toLowerCase() === email.toLowerCase())) {
+    throw new HttpError(409, 'Ya existe una cuenta con ese correo. Inicie sesión o use otro correo.');
+  }
+  const u: UsuarioDb = { id: nextId(db, 'usuario'), nombre: b.nombre.trim(), email, roles: ['Titular'], activo: true, password: b.password, intentosFallidos: 0, bloqueadoHasta: null };
+  db.usuarios.push(u);
+  bitacora(u, 'REGISTRO', 'Usuario', u.id, 'Cuenta de titular creada por el propio usuario');
+  const exp = Date.now() + TOKEN_MINUTOS * 60_000;
+  return { token: `mock.${u.id}.${exp}`, expiraEn: new Date(exp).toISOString(), usuario: publico(u) } satisfies T.LoginResponse;
+});
 ruta('POST', '/auth/logout', 'auth', ({ u }) => {
   bitacora(u, 'LOGOUT', 'Usuario', u.id);
 });
@@ -1179,8 +1199,10 @@ ruta('GET', '/autorizaciones', TODOS_INTERNOS, ({ query }) => {
 });
 ruta('GET', '/autorizaciones/alertas', 'auth', ({ u, query }) => {
   const dias = Number(query.get('dias') ?? 90);
-  const t = u.roles.length === 1 && u.roles[0] === 'Titular' ? titularDeUsuario(u) : null;
-  const propios = t ? db.establecimientos.filter((e) => e.idTitular === t.idTitular).map((e) => e.idEstablecimiento) : null;
+  // Un titular solo ve lo suyo; si aún no registró sus datos de titular, no ve nada (igual que Acceso.FiltroTitularAsync del backend).
+  const soloTitular = !u.roles.some((r) => r !== 'Titular');
+  const t = titularDeUsuario(u);
+  const propios = soloTitular ? db.establecimientos.filter((e) => e.idTitular === t?.idTitular).map((e) => e.idEstablecimiento) : null;
   return db.autorizaciones
     .filter((a) => !propios || propios.includes(a.idEstablecimiento))
     .map(autorizacionDto)

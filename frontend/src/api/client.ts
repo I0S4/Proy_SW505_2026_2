@@ -1,3 +1,4 @@
+import { Sujeto } from '../patrones/observador';
 import type { ProblemDetails } from './types';
 
 /** Error de la API con un mensaje apto para mostrar al usuario (RNF-23). */
@@ -18,51 +19,114 @@ export class ApiError extends Error {
   }
 }
 
-// ---------- Token de sesión ----------
-const TOKEN_KEY = 'as.token';
-let unauthorizedHandler: (() => void) | null = null;
+// ---------------------------------------------------------------------------
+// Patrón Singleton: una sola instancia guarda el token de la sesión.
+// ---------------------------------------------------------------------------
+export class SesionToken {
+  private static instancia: SesionToken | null = null;
+  private static readonly CLAVE = 'as.token';
+  private memoria: string | null = null;
 
-function safeStorage(): Storage | null {
-  try {
-    return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
-  } catch {
-    return null;
+  private constructor() {}
+
+  static get(): SesionToken {
+    return (SesionToken.instancia ??= new SesionToken());
+  }
+
+  private almacen(): Storage | null {
+    try {
+      return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+    } catch {
+      return null;
+    }
+  }
+
+  get token(): string | null {
+    return this.almacen()?.getItem(SesionToken.CLAVE) ?? this.memoria;
+  }
+
+  guardar(token: string) {
+    this.memoria = token;
+    this.almacen()?.setItem(SesionToken.CLAVE, token);
+  }
+
+  limpiar() {
+    this.memoria = null;
+    this.almacen()?.removeItem(SesionToken.CLAVE);
   }
 }
 
+/** Atajo usado por la app y las pruebas. */
 export const tokenStore = {
-  get(): string | null {
-    return safeStorage()?.getItem(TOKEN_KEY) ?? memoryToken;
-  },
-  set(token: string) {
-    memoryToken = token;
-    safeStorage()?.setItem(TOKEN_KEY, token);
-  },
-  clear() {
-    memoryToken = null;
-    safeStorage()?.removeItem(TOKEN_KEY);
-  },
+  get: () => SesionToken.get().token,
+  set: (t: string) => SesionToken.get().guardar(t),
+  clear: () => SesionToken.get().limpiar(),
 };
-let memoryToken: string | null = null;
 
-/** El AuthProvider se suscribe para cerrar la sesión cuando la API responde 401. */
-export function onUnauthorized(handler: (() => void) | null) {
-  unauthorizedHandler = handler;
-}
+// ---------------------------------------------------------------------------
+// Patrón Observer: eventos de sesión. La capa HTTP avisa y el AuthProvider reacciona.
+// ---------------------------------------------------------------------------
+export type EventoSesion = 'expirada';
+export const eventosSesion = new Sujeto<EventoSesion>();
 
-// ---------- Petición ----------
+// ---------------------------------------------------------------------------
+// Patrón Strategy: cómo viaja una petición. La app elige la estrategia al iniciar:
+// la API real (fetch) o la API simulada en el navegador (modo demostración).
+// ---------------------------------------------------------------------------
 export type Query = Record<string, string | number | boolean | undefined | null>;
 
-export interface RequestOptions {
-  query?: Query;
-  body?: unknown;
-  /** Si se envía, la petición es multipart/form-data (documentos) */
-  form?: FormData;
-  /** No cerrar sesión ante un 401 (p. ej. en el propio login) */
-  skipAuthRedirect?: boolean;
+export interface Peticion {
+  metodo: string;
+  ruta: string;
+  query: URLSearchParams;
+  /** JSON o FormData (multipart) */
+  cuerpo?: unknown;
+  token: string | null;
 }
 
-/** Firma de la API simulada (src/mocks). Devuelve el status y el cuerpo. */
+export interface Respuesta {
+  status: number;
+  data: unknown;
+}
+
+export interface Transporte {
+  enviar(p: Peticion): Promise<Respuesta>;
+}
+
+export const API_BASE = '/api';
+
+/** Estrategia real: fetch contra /api (Nginx la envía a ASP.NET Core). */
+export class TransporteFetch implements Transporte {
+  constructor(private readonly base = API_BASE) {}
+
+  async enviar(p: Peticion): Promise<Respuesta> {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (p.token) headers.Authorization = `Bearer ${p.token}`;
+    let body: BodyInit | undefined;
+    if (typeof FormData !== 'undefined' && p.cuerpo instanceof FormData) body = p.cuerpo;
+    else if (p.cuerpo !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(p.cuerpo);
+    }
+    const qs = p.query.toString();
+    let res: Response;
+    try {
+      res = await fetch(`${this.base}${p.ruta}${qs ? `?${qs}` : ''}`, { method: p.metodo, headers, body });
+    } catch {
+      throw new ApiError(0, 'No se pudo conectar con el servidor. Verifique su conexión.');
+    }
+    const texto = await res.text();
+    let data: unknown;
+    try {
+      data = texto ? JSON.parse(texto) : undefined;
+    } catch {
+      data = texto;
+    }
+    return { status: res.status, data };
+  }
+}
+
+/** Firma de la API simulada (src/mocks/server.ts). */
 export type MockFetch = (
   method: string,
   path: string,
@@ -71,12 +135,33 @@ export type MockFetch = (
   token: string | null,
 ) => Promise<{ status: number; data: unknown }>;
 
-let mockFetch: MockFetch | null = null;
-export function useMockBackend(fn: MockFetch | null) {
-  mockFetch = fn;
+/** Patrón Adapter: adapta la API simulada (una función) a la interfaz Transporte. */
+export class TransporteSimulado implements Transporte {
+  constructor(private readonly api: MockFetch) {}
+
+  enviar(p: Peticion): Promise<Respuesta> {
+    return this.api(p.metodo, p.ruta, p.query, p.cuerpo, p.token);
+  }
 }
 
-export const API_BASE = '/api';
+let transporte: Transporte = new TransporteFetch();
+
+/** Cambia la estrategia de transporte (al iniciar la app o en las pruebas). */
+export function usarTransporte(t: Transporte) {
+  transporte = t;
+}
+
+// ---------------------------------------------------------------------------
+// Petición genérica
+// ---------------------------------------------------------------------------
+export interface RequestOptions {
+  query?: Query;
+  body?: unknown;
+  /** Si se envía, la petición es multipart/form-data (documentos) */
+  form?: FormData;
+  /** No cerrar sesión ante un 401 (p. ej. en el propio login) */
+  skipAuthRedirect?: boolean;
+}
 
 function buildQuery(query?: Query): URLSearchParams {
   const params = new URLSearchParams();
@@ -107,53 +192,28 @@ export function mensajeError(status: number, problem?: ProblemDetails): string {
   return MENSAJES_POR_ESTADO[status] ?? 'Ocurrió un error inesperado. Intente nuevamente.';
 }
 
-async function request<T>(method: string, path: string, opts: RequestOptions = {}): Promise<T> {
-  const params = buildQuery(opts.query);
-  const token = tokenStore.get();
-  let status: number;
-  let data: unknown;
-
-  if (mockFetch) {
-    ({ status, data } = await mockFetch(method, path, params, opts.form ?? opts.body, token));
-  } else {
-    const headers: Record<string, string> = { Accept: 'application/json' };
-    if (token) headers.Authorization = `Bearer ${token}`;
-    let body: BodyInit | undefined;
-    if (opts.form) body = opts.form;
-    else if (opts.body !== undefined) {
-      headers['Content-Type'] = 'application/json';
-      body = JSON.stringify(opts.body);
-    }
-    const qs = params.toString();
-    let res: Response;
-    try {
-      res = await fetch(`${API_BASE}${path}${qs ? `?${qs}` : ''}`, { method, headers, body });
-    } catch {
-      throw new ApiError(0, 'No se pudo conectar con el servidor. Verifique su conexión.');
-    }
-    status = res.status;
-    const text = await res.text();
-    try {
-      data = text ? JSON.parse(text) : undefined;
-    } catch {
-      data = text;
-    }
-  }
+async function request<T>(metodo: string, ruta: string, opts: RequestOptions = {}): Promise<T> {
+  const { status, data } = await transporte.enviar({
+    metodo,
+    ruta,
+    query: buildQuery(opts.query),
+    cuerpo: opts.form ?? opts.body,
+    token: tokenStore.get(),
+  });
 
   if (status >= 200 && status < 300) return data as T;
 
   const problem = typeof data === 'object' && data !== null ? (data as ProblemDetails) : undefined;
   if (status === 401 && !opts.skipAuthRedirect) {
     tokenStore.clear();
-    unauthorizedHandler?.();
+    eventosSesion.notificar('expirada');
   }
   throw new ApiError(status, mensajeError(status, problem), problem);
 }
 
 export const http = {
   get: <T>(path: string, query?: Query) => request<T>('GET', path, { query }),
-  post: <T>(path: string, body?: unknown, extra?: Partial<RequestOptions>) =>
-    request<T>('POST', path, { body, ...extra }),
+  post: <T>(path: string, body?: unknown, extra?: Partial<RequestOptions>) => request<T>('POST', path, { body, ...extra }),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, { body }),
   del: <T>(path: string) => request<T>('DELETE', path),
   postForm: <T>(path: string, form: FormData) => request<T>('POST', path, { form }),

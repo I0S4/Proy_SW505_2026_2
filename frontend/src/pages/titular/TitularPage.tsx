@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { titularesApi } from '../../api/services';
 import type { TipoDocumento, TitularGuardar } from '../../api/types';
@@ -39,6 +39,7 @@ export function validarTitular(t: TitularGuardar): Errores<CampoT> {
 /** CUS-03 Registrar titular (RF-01) */
 export function TitularPage() {
   const nav = useNavigate();
+  const cuentaNueva = (useLocation().state as { cuentaNueva?: boolean } | null)?.cuentaNueva;
   const { data, loading, error: errCarga } = useAsync(
     () => titularesApi.miTitular().catch((e) => (e instanceof ApiError && e.status === 404 ? null : Promise.reject(e))),
     [],
@@ -88,6 +89,7 @@ export function TitularPage() {
     <>
       <Encabezado titulo={existe ? 'Mis datos de titular' : 'Registrar titular'} cus="CUS-03" descripcion="Persona natural o jurídica responsable del establecimiento de salud." />
       <ErrorApi error={errCarga || error} />
+      {cuentaNueva && !existe && <Alerta tipo="ok">Su cuenta fue creada. Para iniciar trámites, registre ahora sus datos de titular.</Alerta>}
       {guardado && <Alerta tipo="ok">Datos guardados correctamente.</Alerta>}
       <form onSubmit={enviar} noValidate>
         <Card titulo="Datos del titular">

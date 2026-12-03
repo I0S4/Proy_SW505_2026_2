@@ -8,6 +8,8 @@ namespace AutorizacionSanitaria.Negocio.Contratos;
 public sealed record UsuarioDto(int Id, string Nombre, string Email, List<Rol> Roles, bool Activo, DateTime? BloqueadoHasta);
 public sealed record LoginRequest(string? Email, string? Password);
 public sealed record LoginResponse(string Token, DateTime ExpiraEn, UsuarioDto Usuario);
+/// <summary>Registro público: no tiene campo de roles; la cuenta siempre nace como Titular.</summary>
+public sealed record RegistroCuenta(string? Nombre, string? Email, string? Password);
 public sealed record UsuarioCrear(string? Nombre, string? Email, string? Password, List<Rol>? Roles);
 public sealed record UsuarioActualizar(string? Nombre, List<Rol>? Roles, bool Activo);
 

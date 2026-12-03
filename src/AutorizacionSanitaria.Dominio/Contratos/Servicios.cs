@@ -11,7 +11,12 @@ public interface IAlmacenArchivos
 {
     /// <summary>Guarda con un nombre único y devuelve su clave (RNF-14).</summary>
     Task<string> GuardarAsync(Stream contenido, string extension);
+    /// <summary>Enlace firmado de descarga con vigencia corta (RF-18).</summary>
     (string Url, DateTime ExpiraEn) CrearEnlace(string clave, string nombreArchivo);
+    /// <summary>Abre el contenido de un archivo guardado; null si no existe.</summary>
+    Task<Stream?> AbrirAsync(string clave);
+    /// <summary>Comprueba que el almacenamiento responde (health check).</summary>
+    Task<bool> DisponibleAsync(CancellationToken ct = default);
 }
 
 public interface IHashContrasena { string Crear(string contrasena); bool Verificar(string hash, string contrasena); }

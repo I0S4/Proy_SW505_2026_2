@@ -6,8 +6,10 @@
     <Project Path="src/AutorizacionSanitaria.Dominio/AutorizacionSanitaria.Dominio.csproj" />
     <Project Path="src/AutorizacionSanitaria.Integracion/AutorizacionSanitaria.Integracion.csproj" />
     <Project Path="src/AutorizacionSanitaria.Negocio/AutorizacionSanitaria.Negocio.csproj" />
+    <Project Path="src/RenipressMock/RenipressMock.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AutorizacionSanitaria.Negocio.Tests/AutorizacionSanitaria.Negocio.Tests.csproj" />
+    <Project Path="tests/AutorizacionSanitaria.Infraestructura.Tests/AutorizacionSanitaria.Infraestructura.Tests.csproj" />
   </Folder>
 </Solution>

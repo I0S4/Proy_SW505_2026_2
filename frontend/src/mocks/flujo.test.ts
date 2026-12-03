@@ -2,7 +2,7 @@
 // simulada. Comprueba que el contrato (docs/contrato-api.md) cubre el flujo completo;
 // los mismos pasos están en la colección Postman contra la API real.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ApiError, tokenStore, useMockBackend } from '../api/client';
+import { ApiError, tokenStore, TransporteSimulado, usarTransporte } from '../api/client';
 import {
   authApi,
   autorizacionesApi,
@@ -57,7 +57,7 @@ function metas(reqs: Requisito[]): { documentos: DocumentoMeta[]; archivos: File
 }
 
 beforeEach(() => {
-  useMockBackend(crearMockFetch({ persistir: false }));
+  usarTransporte(new TransporteSimulado(crearMockFetch({ persistir: false })));
   reiniciarMock(false);
   tokenStore.clear();
 });
@@ -79,6 +79,31 @@ describe('Seguridad (CUS-01, RNF-02, RNF-04)', () => {
 
   it('sin token responde 401', async () => {
     await esperarError(expedientesApi.bandeja(), 401);
+  });
+});
+
+describe('Registro público de cuentas (RF-39)', () => {
+  it('crea una cuenta de titular, entra con ella y no permite elegir otro rol', async () => {
+    const r = await authApi.registrar({ nombre: 'Clínica Nueva', email: 'nueva@clinica.pe', password: 'Clave123!', roles: ['Administrador'] } as never);
+    expect(r.usuario.roles).toEqual(['Titular']);
+    tokenStore.set(r.token);
+    expect((await authApi.me()).email).toBe('nueva@clinica.pe');
+    await esperarError(expedientesApi.bandeja(), 403); // sigue siendo titular
+    // Sin datos de titular no ve autorizaciones ni alertas de otros (privacidad)
+    expect(await autorizacionesApi.alertas(90)).toEqual([]);
+    expect(await autorizacionesApi.mias()).toEqual([]);
+    expect(await documentosApi.alertas(30)).toEqual([]);
+    // Con la cuenta nueva ya puede registrar sus datos (CUS-03)
+    await esperarError(titularesApi.miTitular(), 404);
+    // Y luego iniciar sesión normalmente
+    tokenStore.clear();
+    expect((await authApi.login({ email: 'nueva@clinica.pe', password: 'Clave123!' })).usuario.nombre).toBe('Clínica Nueva');
+  });
+
+  it('rechaza correo duplicado y contraseña débil', async () => {
+    await esperarError(authApi.registrar({ nombre: 'X', email: 'titular@demo.pe', password: 'Clave123!' }), 409);
+    const e = await esperarError(authApi.registrar({ nombre: 'X', email: 'x@y.pe', password: 'debil' }), 400);
+    expect(e.fieldErrors.password).toBeDefined();
   });
 });
 

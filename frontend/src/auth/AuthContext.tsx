@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { onUnauthorized, tokenStore } from '../api/client';
+import { eventosSesion, tokenStore } from '../api/client';
 import { authApi } from '../api/services';
-import type { Rol, Usuario } from '../api/types';
+import type { LoginResponse, RegistroCuenta, Rol, Usuario } from '../api/types';
 
 const IDLE_MINUTOS = Number(import.meta.env.VITE_IDLE_MINUTES ?? 15) || 15; // RNF-03
 const USER_KEY = 'as.usuario';
@@ -15,6 +15,8 @@ interface AuthState {
   verificando: boolean;
   motivoCierre: MotivoCierre;
   login: (email: string, password: string) => Promise<Usuario>;
+  /** Crea una cuenta de titular y deja la sesión iniciada. */
+  registrar: (datos: RegistroCuenta) => Promise<Usuario>;
   logout: (motivo?: MotivoCierre) => void;
   tieneRol: (...roles: Rol[]) => boolean;
 }
@@ -68,9 +70,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [logout],
   );
 
-  const login = useCallback(
-    async (email: string, password: string) => {
-      const r = await authApi.login({ email, password });
+  const iniciarSesion = useCallback(
+    (r: LoginResponse) => {
       tokenStore.set(r.token);
       try {
         sessionStorage.setItem(USER_KEY, JSON.stringify(r.usuario));
@@ -86,14 +87,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [programarExpiracion],
   );
 
-  // La API respondió 401: la sesión ya no es válida.
-  useEffect(() => {
-    onUnauthorized(() => {
-      limpiar();
-      setMotivoCierre('expirada');
-    });
-    return () => onUnauthorized(null);
-  }, [limpiar]);
+  const login = useCallback(
+    async (email: string, password: string) => iniciarSesion(await authApi.login({ email, password })),
+    [iniciarSesion],
+  );
+
+  const registrar = useCallback(
+    async (datos: RegistroCuenta) => iniciarSesion(await authApi.registrar(datos)),
+    [iniciarSesion],
+  );
+
+  // Patrón Observer: la capa HTTP avisa que la API respondió 401 y aquí se cierra la sesión.
+  useEffect(
+    () =>
+      eventosSesion.suscribir(() => {
+        limpiar();
+        setMotivoCierre('expirada');
+      }),
+    [limpiar],
+  );
 
   // Al recargar la página se confirma que el token guardado sigue vigente.
   useEffect(() => {
@@ -131,10 +143,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       verificando,
       motivoCierre,
       login,
+      registrar,
       logout,
       tieneRol: (...roles) => !!usuario?.roles.some((r) => roles.includes(r)),
     }),
-    [usuario, verificando, motivoCierre, login, logout],
+    [usuario, verificando, motivoCierre, login, registrar, logout],
   );
 
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;

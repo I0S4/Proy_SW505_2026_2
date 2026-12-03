@@ -1,6 +1,16 @@
+# .NET
 bin/
 obj/
 .vs/
 TestResults/
 *.user
 datos-locales/
+
+# Despliegue: contraseñas, certificados y respaldos nunca se suben (RNF-26)
+deploy/.env
+deploy/backups/
+deploy/nginx/certs/*.pem
+
+# Varios
+.DS_Store
+Thumbs.db

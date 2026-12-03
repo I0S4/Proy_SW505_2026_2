@@ -26,7 +26,9 @@ export function LoginPage() {
   const { usuario, login, motivoCierre } = useAuth();
   const nav = useNavigate();
   const loc = useLocation();
-  const desde = (loc.state as { desde?: string } | null)?.desde ?? '/inicio';
+  // Volver a la página anterior solo si la sesión venció; tras un cierre manual puede entrar otra
+  // persona, que no debe aparecer en la pantalla del usuario anterior. Se calcula una vez al abrir.
+  const [desde] = useState(() => (motivoCierre === 'manual' ? null : (loc.state as { desde?: string } | null)?.desde) ?? '/inicio');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { enviando, error, ejecutar } = useAccion();
@@ -71,6 +73,9 @@ export function LoginPage() {
           </button>
         </form>
         <p className="muted" style={{ marginTop: 16 }}>
+          ¿Es titular y aún no tiene cuenta? <Link to="/registro">Crear una cuenta</Link>
+        </p>
+        <p className="muted">
           ¿Busca un establecimiento autorizado? <Link to="/consulta-publica">Consulta pública sin iniciar sesión</Link>
         </p>
         {MODO_MOCK && (

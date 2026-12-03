@@ -54,11 +54,13 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:?Falta ADMIN_EMAIL en .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Falta ADMIN_PASSWORD en .env}
       Semilla__Demo: ${SEED_DEMO:-false}
-      # Almacenamiento local de documentos (hasta que la API use MinIO). Va en el volumen api-data.
-      Documentos__Carpeta: /data/documentos
-      # Servicios de apoyo para los adaptadores de Integración y Documentos
+      # Claves de los enlaces de descarga firmados (volumen api-data): siguen válidos si la API se reinicia
+      Documentos__CarpetaClaves: /data/claves
+      # Adaptadores reales de Integración y Documentos: con estas variables la API usa
+      # Mailpit (SMTP), RENIPRESS-mock (HTTP) y MinIO en vez de las versiones en memoria
       Smtp__Host: mailpit
       Smtp__Port: "1025"
+      Smtp__Remitente: no-responder@autorizacion-sanitaria.local
       Renipress__Url: http://renipress-mock:8080
       Minio__Endpoint: minio:9000
       Minio__AccessKey: ${MINIO_ROOT_USER:?Falta MINIO_ROOT_USER en .env}
@@ -72,7 +74,7 @@ services:
       mongo:
         condition: service_healthy
       minio:
-        condition: service_started
+        condition: service_healthy
       mailpit:
         condition: service_started
       renipress-mock:
@@ -159,4 +161,4 @@ volumes:
   sql-data:
   mongo-data:
   minio-data:
-  api-data:   # documentos locales; queda sin uso cuando la API guarde en MinIO
+  api-data:   # claves de los enlaces firmados de descarga (los documentos están en minio-data)

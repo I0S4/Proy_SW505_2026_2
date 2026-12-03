@@ -39,11 +39,30 @@ scripts/api-mock.mjs   expone la API simulada por HTTP para Postman
 
 El contrato completo con el backend está en [`docs/contrato-api.md`](../docs/contrato-api.md).
 
+## Patrones de diseño
+
+Cada patrón resuelve un problema concreto del frontend. Las pruebas están en `src/patrones/patrones.test.ts`.
+
+| Patrón | Dónde | Problema que resuelve |
+|---|---|---|
+| **Strategy** | `api/client.ts`: `Transporte`, `TransporteFetch`, `usarTransporte()` | La app habla con la API real o con la simulada sin que ninguna pantalla lo sepa. Se elige la estrategia una vez, en `main.tsx` |
+| **Adapter** | `api/client.ts`: `TransporteSimulado` | Adapta la API simulada (una función) a la interfaz `Transporte` |
+| **Facade** | `api/services.ts`: `authApi`, `expedientesApi`… | Las pantallas llaman `expedientesApi.recibir(id)` sin conocer rutas, verbos, multipart ni el token |
+| **Builder** | `patrones/constructorMultipart.ts` | Arma paso a paso el cuerpo multipart del contrato (`datos` + `archivos` en orden) |
+| **Singleton** | `api/client.ts`: `SesionToken` | Una sola instancia guarda el token de la sesión |
+| **Observer** | `patrones/observador.ts`, `eventosSesion` | La capa HTTP avisa "sesión vencida" (401) y `AuthProvider` cierra la sesión, sin que la capa de datos dependa de React |
+| **State** | `domain/estados.ts`: una clase por estado | Cada estado del expediente decide qué acciones ofrece a cada rol. Es el espejo de `Dominio/Estados` del backend |
+| **Template Method** | `domain/estados.ts`: `EstadoBaseUI.acciones()` | Fija el algoritmo (acciones propias + verificación de subsanaciones, común a todos) y cada estado solo define las suyas |
+| **Factory + Flyweight** | `domain/estados.ts`: `FabricaEstadosUI` | Un único objeto por estado, obtenido por su código |
+| **Factory (registro)** | `pages/expedientes/ExpedientePage.tsx`: `FABRICA_ACCIONES` | De la acción ("decidir", "asignar"…) se obtiene su botón y su modal. Una acción nueva es una entrada más |
+| **Proxy de protección** | `auth/RequireAuth.tsx` | Se interpone antes de cada pantalla y solo deja pasar con sesión y rol (RNF-04) |
+
 ## Pantallas por fase del plan
 
 | Fase | Pantalla | Ruta | Caso de uso |
 |---|---|---|---|
 | F0 | Inicio de sesión | `/login` | CUS-01 |
+| F0 | Crear cuenta (registro público, siempre como Titular) | `/registro` | CUS-01, RF-39 |
 | F0 | Plantilla con menú por rol, panel de inicio con alertas | `/inicio` | RF-19, RF-33, RF-36 |
 | F0 | Usuarios y roles | `/admin/usuarios` | CUS-02 |
 | F1 | Datos del titular | `/titular` | CUS-03 |
@@ -75,6 +94,9 @@ El contrato completo con el backend está en [`docs/contrato-api.md`](../docs/co
 
 ## Pruebas
 
+33 pruebas (`npm test`):
+
 - `src/domain/dominio.test.ts`: validaciones (RUC, archivos, requisitos faltantes), menú por rol y acciones por estado.
-- `src/mocks/flujo.test.ts`: recorre CUN-01 completo a través de la capa de servicios, más RF-30, CUS-17, CUS-11 3a, RNF-02 y RNF-04.
+- `src/patrones/patrones.test.ts`: cada patrón de diseño y la validación del registro.
+- `src/mocks/flujo.test.ts`: registro público de cuentas y CUN-01 completo a través de la capa de servicios, más RF-30, CUS-17, CUS-11 3a, RNF-02 y RNF-04.
 - Pruebas integrales con Postman en [`tests/postman`](../tests/postman/README.md).

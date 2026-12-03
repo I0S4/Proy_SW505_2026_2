@@ -125,7 +125,6 @@ const items = [
     crearUsuario('evaluador', 'Evaluador'),
     crearUsuario('inspector', 'Inspector'),
     crearUsuario('autoridad', 'Autoridad'),
-    crearUsuario('titular', 'Titular'),
     crearUsuario('bloqueo', 'Titular'),
     req('Correo duplicado → 409', 'POST', '/usuarios', {
       as: 'admin',
@@ -135,6 +134,29 @@ const items = [
     req('Listar evaluadores', 'GET', '/usuarios?rol=Evaluador', {
       as: 'admin',
       test: [`pm.test('Incluye al evaluador creado', () => pm.expect(j.map((u) => u.id)).to.include(+pm.collectionVariables.get('id_evaluador')));`],
+    }),
+  ]),
+
+  carpeta('01b Crear cuenta (registro público, RF-39)', 'Cualquier persona crea su cuenta; siempre nace con el rol Titular. El titular de esta prueba se crea así.', [
+    req('Registrar cuenta de titular', 'POST', '/auth/registro', {
+      body: `{\n  "nombre": "Centro Médico Prueba {{runId}}",\n  "email": "titular.{{runId}}@prueba.pe",\n  "password": "{{passwordPrueba}}",\n  "roles": ["Administrador"]\n}`,
+      test: [
+        `pm.test('Entra directamente con token', () => pm.expect(j.token).to.be.a('string'));`,
+        `pm.test('RNF-04: siempre Titular aunque pida otro rol', () => pm.expect(j.usuario.roles).to.eql(['Titular']));`,
+        `set('token_titular', j.token);`,
+      ],
+    }),
+    req('Una cuenta nueva no ve autorizaciones de otros titulares', 'GET', '/autorizaciones/alertas?dias=3650', {
+      as: 'titular',
+      test: [`pm.test('Lista vacía (privacidad)', () => pm.expect(j).to.eql([]));`],
+    }),
+    req('Correo ya registrado → 409', 'POST', '/auth/registro', {
+      status: 409,
+      body: `{\n  "nombre": "Duplicado",\n  "email": "titular.{{runId}}@prueba.pe",\n  "password": "{{passwordPrueba}}"\n}`,
+    }),
+    req('Contraseña débil → 400', 'POST', '/auth/registro', {
+      status: 400,
+      body: `{\n  "nombre": "Débil",\n  "email": "debil.{{runId}}@prueba.pe",\n  "password": "123"\n}`,
     }),
   ]),
 

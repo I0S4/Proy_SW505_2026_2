@@ -43,8 +43,12 @@ npx newman run AutorizacionSanitaria.postman_collection.json -e mock.postman_env
 | Dominio | Entidades, estados e interfaces. No depende de nada |
 | Negocio | Servicios y reglas (M1 a M9) |
 | Datos | EF Core, migración, repositorios y MongoDB |
-| Integracion, Documentos | Versiones provisionales de lo que hará el Integrante 3 |
-| Api | Controladores, errores, sesión y tarea diaria de vencimientos |
+| Integracion | RENIPRESS por HTTP y correo SMTP, con reintentos |
+| Documentos | MinIO, carpeta local y enlaces firmados |
+| Api | Controladores, errores, sesión, observabilidad y tarea diaria de vencimientos |
+| RenipressMock | API RENIPRESS simulada (contenedor `renipress-mock`) |
+
+Pruebas: `tests/AutorizacionSanitaria.Negocio.Tests` (reglas y servicios) y `tests/AutorizacionSanitaria.Infraestructura.Tests` (adaptadores de Integración y Documentos).
 
 ## Patrones de diseño
 
@@ -59,18 +63,29 @@ npx newman run AutorizacionSanitaria.postman_collection.json -e mock.postman_env
 | Repository y Unit of Work | `Datos` | Separar el negocio de las bases de datos |
 | Adapter y Decorator | `Integracion`, `Documentos` | RENIPRESS con reintentos, correo y archivos (RNF-18) |
 
-## Qué reemplaza el Integrante 3
+## Adaptadores de Integración y Documentos
 
-Basta con escribir otra clase para cada interfaz y cambiar su registro:
+Cada interfaz tiene dos implementaciones. La API elige según la configuración, así que sin Docker se puede desarrollar con las versiones en memoria:
 
-| Interfaz | Hoy | Después |
-|---|---|---|
-| `IServicioRenipress` | Simulado | RENIPRESS-mock |
-| `INotificador` | Escribe en el log | Mailpit |
-| `IAlmacenArchivos` | Carpeta local | MinIO |
-| `IHashContrasena`, `IEmisorTokens` | Provisionales en `Api/Seguridad` | Identity |
+| Interfaz | Con la configuración del despliegue | Sin ella (desarrollo) | Variable que la activa |
+|---|---|---|---|
+| `IServicioRenipress` | `RenipressHttp` → contenedor `renipress-mock` (`src/RenipressMock`) | `RenipressSimulado` | `Renipress__Url` |
+| `INotificador` | `NotificadorSmtp` → Mailpit | `NotificadorRegistro` (log) | `Smtp__Host` |
+| `IAlmacenArchivos` | `AlmacenMinio` (bucket privado) | `AlmacenLocal` (carpeta) | `Minio__Endpoint` |
 
-También quedan para esa parte `deploy/` (Docker, Nginx).
+Los dos primeros van envueltos en decoradores con reintentos (RNF-18). Las descargas usan enlaces firmados por la API que vencen a los 5 minutos (`EnlacesFirmados`).
+
+La seguridad usa el `PasswordHasher` de ASP.NET Core Identity (hash con sal, RNF-01) y JWT. No se usó el resto de Identity (sus tablas y su `UserManager`) para no duplicar el modelo de usuarios con roles que ya tenía el dominio.
+
+## Observabilidad (`Api/Observabilidad.cs`)
+
+- **Logs:** JSON con Serilog en el despliegue (texto legible en desarrollo), con el `RequestId` que asigna Nginx. Un log por petición sin parámetros de búsqueda (RNF-11).
+- **`/api/health`:** revisa SQL Server y MongoDB (`Unhealthy` si fallan) y el almacén de documentos (`Degraded`).
+- **`/api/metrics`:** Prometheus. Peticiones, códigos y tiempos por ruta; solicitudes registradas, errores por código e inicios de sesión (RNF-08).
+
+## Registro público de cuentas
+
+`POST /api/auth/registro` permite que cualquier persona cree su cuenta y entre directamente. La cuenta **siempre** se crea con el rol Titular: los roles internos solo los asigna el administrador (CUS-02).
 
 ## Decisiones por confirmar con el equipo
 

@@ -16,6 +16,7 @@ public sealed class ManejadorErrores(ILogger<ManejadorErrores> log) : IException
             _ => (500, Mensaje(500)),
         };
         if (codigo == 500) log.LogError(e, "Error no controlado en {Ruta}", ctx.Request.Path);
+        Metricas.Errores.WithLabels(codigo.ToString()).Inc();
         var p = new ProblemDetails { Title = mensaje, Detail = mensaje, Status = codigo };
         if (e is ValidacionException { Errores.Count: > 0 } v) p.Extensions["errors"] = v.Errores;
         ctx.Response.StatusCode = codigo;

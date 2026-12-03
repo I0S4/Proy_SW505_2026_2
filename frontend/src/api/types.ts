@@ -32,6 +32,13 @@ export interface LoginResponse {
   usuario: Usuario;
 }
 
+/** Registro público de cuentas: no lleva roles, siempre se crea como Titular. */
+export interface RegistroCuenta {
+  nombre: string;
+  email: string;
+  password: string;
+}
+
 export interface UsuarioCrear {
   nombre: string;
   email: string;
@@ -68,7 +75,7 @@ export interface TipoSolicitud {
   /** Autorización inicial, Renovación, Modificación */
   nombre: string;
   codigo: 'INICIAL' | 'RENOVACION' | 'MODIFICACION';
-  /** Días hábiles de plazo legal */
+  /** Días calendario de plazo legal (decisión del equipo; ver src/README.md) */
   plazoLegal: number;
 }
 

@@ -38,6 +38,7 @@ Columna **Roles**: `—` = público; `auth` = cualquier usuario autenticado.
 | Método | Ruta | Roles | Cuerpo → Respuesta | Notas |
 |---|---|---|---|---|
 | POST | `/auth/login` | — | `LoginRequest` → `LoginResponse` | 401 credenciales; **423** tras 5 intentos fallidos (RNF-02), bloqueo 15 min |
+| POST | `/auth/registro` | — | `RegistroCuenta { nombre, email, password }` → `LoginResponse` | Registro público. La cuenta **siempre** nace con el rol `Titular` (cualquier campo `roles` se ignora). 409 correo ya registrado; 400 contraseña débil. Nginx lo limita como el login |
 | POST | `/auth/logout` | auth | → 204 | Registra en bitácora |
 | GET | `/auth/me` | auth | → `Usuario` | Al recargar la página |
 | GET | `/usuarios?rol=` | internos | → `Usuario[]` | `rol` filtra usuarios activos (lista de evaluadores e inspectores) |
@@ -99,7 +100,8 @@ Columna **Roles**: `—` = público; `auth` = cualquier usuario autenticado.
 
 | Método | Ruta | Roles | Respuesta | Notas |
 |---|---|---|---|---|
-| GET | `/documentos/{id}/descarga` | auth con acceso al expediente | `{ url, expiraEn }` | URL **firmada** de MinIO, vigencia corta. Registra `DESCARGAR` en bitácora (RNF-06) |
+| GET | `/documentos/{id}/descarga` | auth con acceso al expediente | `{ url, expiraEn }` | Enlace **firmado** `/api/archivos/{enlace}` que vence a los 5 minutos; el archivo se lee de MinIO. Registra `DESCARGAR` en bitácora (RNF-06) |
+| GET | `/archivos/{enlace}` | — (el enlace firmado es la credencial) | archivo | 404 si el enlace venció o fue alterado |
 | GET | `/documentos/{id}/versiones` | auth | `Documento[]` | Todas las versiones del mismo requisito, la más reciente primero |
 | GET | `/documentos/alertas?dias=30` | auth | `AlertaDocumento[]` | Documentos vigentes que vencen en ≤ `dias` |
 
@@ -149,7 +151,8 @@ La lista de verificación y los hallazgos se guardan en **MongoDB** (RNF-28); el
 | GET | `/reportes/expedientes-por-estado?desde=&hasta=` | Autoridad, Administrador | `ConteoReporte[]` |
 | GET | `/reportes/expedientes-por-jurisdiccion?desde=&hasta=` | Autoridad, Administrador | `ConteoReporte[]` (clave = autoridad competente) |
 | GET | `/reportes/tiempos-atencion?desde=&hasta=` | Autoridad, Administrador | `TiempoAtencion[]` |
-| GET | `/health` | — | 200 `Healthy` |
+| GET | `/health` | — | `Healthy` (200). Revisa SQL Server y MongoDB (`Unhealthy`, 503, si falla una) y MinIO (`Degraded`, 200) |
+| GET | `/metrics` | — (Nginx solo lo permite desde la red local/Docker) | Formato Prometheus: peticiones, códigos y tiempos por ruta; `as_solicitudes_registradas_total`, `as_errores_total`, `as_inicios_sesion_total` (RNF-08) |
 
 ## 3. Reglas de negocio que el frontend da por supuestas
 
@@ -188,7 +191,8 @@ Una observación está **abierta** mientras su estado no sea `Levantada`.
 - **CUS-16:** al aprobar se crea la autorización con `fechaVencimiento = hoy + plazoVigenciaAnios`, número `AS-<año>-<6 dígitos>` y el establecimiento pasa a `Autorizado`.
 - **Bandeja por rol:** Mesa de partes ve `Registrado`, `EnRevisionAdmisibilidad`, `Admitido` y los `Observado` por admisibilidad; Evaluador, los asignados a él; Autoridad, `EnDecision`, `Aprobado` y `Denegado`; Administrador, todos.
 - **Notificaciones (RF-40):** al registrar, admitir u observar, programar o reprogramar inspección, al no levantar una observación y al decidir. Si el SMTP falla, la operación **no** falla (RNF-18).
-- **Bitácora (RNF-06, RNF-07, RNF-11):** acciones usadas por el filtro del frontend: `LOGIN`, `LOGIN_FALLIDO`, `BLOQUEAR_CUENTA`, `LOGOUT`, `CREAR`, `MODIFICAR`, `CAMBIAR_ESTADO`, `DESCARGAR`, `NOTIFICAR`, `SUBSANAR`, `VERIFICAR_SUBSANACION`, `VALIDAR_RENIPRESS`. El campo `detalle` no lleva DNI, nombres de representantes ni otros datos personales.
+- **Privacidad entre titulares:** un titular solo ve sus propios establecimientos, expedientes, documentos y autorizaciones. Una cuenta recién registrada, sin datos de titular, recibe listas vacías.
+- **Bitácora (RNF-06, RNF-07, RNF-11):** acciones usadas por el filtro del frontend: `LOGIN`, `LOGIN_FALLIDO`, `BLOQUEAR_CUENTA`, `LOGOUT`, `REGISTRO`, `CREAR`, `MODIFICAR`, `CAMBIAR_ESTADO`, `DESCARGAR`, `NOTIFICAR`, `SUBSANAR`, `VERIFICAR_SUBSANACION`, `VALIDAR_RENIPRESS`. El campo `detalle` no lleva DNI, nombres de representantes ni otros datos personales.
 
 ## 4. Datos semilla sugeridos
 

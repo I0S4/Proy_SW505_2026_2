@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- API RENIPRESS simulada (RNF-17). Contenedor "renipress-mock" de la guía de despliegue. -->
+  <PropertyGroup>
+    <RootNamespace>RenipressMock</RootNamespace>
+  </PropertyGroup>
+</Project>

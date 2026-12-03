@@ -56,17 +56,41 @@ public sealed class UsuarioServicio(IUsuarioRepositorio usuarios, IUnidadDeTraba
 
     public async Task<UsuarioDto> CrearAsync(UsuarioCrear b)
     {
-        new Validador().Texto(b.Nombre, 150, "nombre", "El nombre es obligatorio.")
-            .Si(!Validador.EsCorreo(b.Email), "email", "Correo no válido.").Maximo(b.Email, 100, "email")
-            .Si(!Validador.EsContrasenaSegura(b.Password), "password", "La contraseña debe tener al menos 8 caracteres, con mayúscula, minúscula, número y símbolo.")
-            .Si(b.Roles is not { Count: > 0 }, "roles", "Seleccione al menos un rol.").Lanzar();
-        if (await usuarios.PorEmailAsync(b.Email!.Trim()) != null) throw new ReglaNegocioException("Ya existe un usuario con ese correo.");
-        var u = new Usuario { Nombre = b.Nombre!.Trim(), Email = b.Email.Trim(), PasswordHash = hash.Crear(b.Password!) };
-        u.AsignarRoles(b.Roles!);
-        uow.Agregar(u);
+        var v = ValidarCuenta(b.Nombre, b.Email, b.Password);
+        v.Si(b.Roles is not { Count: > 0 }, "roles", "Seleccione al menos un rol.").Lanzar();
+        var u = await NuevoUsuarioAsync(b.Nombre!, b.Email!, b.Password!, b.Roles!, "Ya existe un usuario con ese correo.");
         confirmador.Auditar("CREAR", "Usuario", () => u.Id, $"Roles: {string.Join(", ", b.Roles!)}");
         await confirmador.GuardarAsync();
         return u.ADto();
+    }
+
+    /// <summary>
+    /// Registro público de cuentas (RF-39): cualquier persona crea su usuario y entra con él.
+    /// El rol es siempre Titular; los roles internos solo los asigna el administrador (RNF-04).
+    /// </summary>
+    public async Task<LoginResponse> RegistrarCuentaAsync(RegistroCuenta b)
+    {
+        ValidarCuenta(b.Nombre, b.Email, b.Password).Lanzar();
+        var u = await NuevoUsuarioAsync(b.Nombre!, b.Email!, b.Password!, [Rol.Titular], "Ya existe una cuenta con ese correo. Inicie sesión o use otro correo.");
+        confirmador.UsuarioExplicito = u.Email;
+        confirmador.Auditar("REGISTRO", "Usuario", () => u.Id, "Cuenta de titular creada por el propio usuario");
+        await confirmador.GuardarAsync();
+        var (token, expira) = tokens.Emitir(u);
+        return new LoginResponse(token, expira, u.ADto());
+    }
+
+    private static Validador ValidarCuenta(string? nombre, string? email, string? password) =>
+        new Validador().Texto(nombre, 150, "nombre", "El nombre es obligatorio.")
+            .Si(!Validador.EsCorreo(email), "email", "Correo no válido.").Maximo(email, 100, "email")
+            .Si(!Validador.EsContrasenaSegura(password), "password", "La contraseña debe tener al menos 8 caracteres, con mayúscula, minúscula, número y símbolo.");
+
+    private async Task<Usuario> NuevoUsuarioAsync(string nombre, string email, string password, IReadOnlyCollection<Rol> roles, string mensajeDuplicado)
+    {
+        if (await usuarios.PorEmailAsync(email.Trim()) != null) throw new ReglaNegocioException(mensajeDuplicado);
+        var u = new Usuario { Nombre = nombre.Trim(), Email = email.Trim(), PasswordHash = hash.Crear(password) };
+        u.AsignarRoles(roles);
+        uow.Agregar(u);
+        return u;
     }
 
     public async Task<UsuarioDto> ActualizarAsync(int id, UsuarioActualizar b)

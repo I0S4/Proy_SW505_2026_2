@@ -4,7 +4,7 @@ Paso 7 del orden de construcción del plan de implementación: cada caso de uso 
 
 | Archivo | Contenido |
 |---|---|
-| `AutorizacionSanitaria.postman_collection.json` | 18 carpetas, 118 peticiones, 212 aserciones. **Generado**: no editar a mano |
+| `AutorizacionSanitaria.postman_collection.json` | 19 carpetas, 121 peticiones, 219 aserciones. **Generado**: no editar a mano |
 | `generar-coleccion.mjs` | Generador de la colección. Para agregar o cambiar pruebas se edita este archivo y se ejecuta `node tests/postman/generar-coleccion.mjs` |
 | `mock.postman_environment.json` | Contra la API simulada del frontend (`http://localhost:8080/api`) |
 | `docker.postman_environment.json` | Contra el sistema desplegado con Docker (`https://localhost/api`). Cambiar `adminPassword` por el `ADMIN_PASSWORD` del `.env` |
@@ -12,7 +12,7 @@ Paso 7 del orden de construcción del plan de implementación: cada caso de uso 
 
 ## Cómo ejecutar
 
-La colección solo necesita la cuenta del administrador: crea usuarios de prueba con correos únicos (`<rol>.<runId>@prueba.pe`), así que se puede ejecutar muchas veces sobre la misma base de datos.
+La colección solo necesita la cuenta del administrador: crea usuarios de prueba con correos únicos (`<rol>.<runId>@prueba.pe`), así que se puede ejecutar muchas veces sobre la misma base de datos. El titular de la prueba se crea con el registro público (`/auth/registro`).
 
 **Contra el sistema desplegado:**
 
@@ -39,6 +39,7 @@ npx newman run AutorizacionSanitaria.postman_collection.json -e mock.postman_env
 |---|---|---|---|
 | 00 Preparación | — | `/health` | — |
 | 01 Usuarios y roles | CUS-02 | RF-39 | correo duplicado → 409 |
+| 01b Crear cuenta | CUS-01 (registro público) | RF-39, RNF-04 | pedir rol Administrador → igual sale Titular; la cuenta nueva no ve autorizaciones ajenas; correo repetido → 409; contraseña débil → 400 |
 | 02 Iniciar sesión | CUS-01 | RF-39, RNF-02, RNF-04 | contraseña incorrecta → 401; sin token → 401; 5 intentos → 423; accesos por rol → 403 |
 | 03 Catálogo | CUS-05 | RF-13 a RF-15 | versión del catálogo aumenta al modificar; titular → 403 |
 | 04 Titular | CUS-03 | RF-01 | no registrado → 404; doble registro → 409 |
@@ -60,4 +61,5 @@ En todas las respuestas de error (400, 409, 423) se comprueba que haya un `title
 
 ## Resultado de referencia
 
-Contra la API simulada (`npm run api:mock`) el 2 de diciembre de 2026: **118 peticiones, 212 aserciones, 0 fallos**.
+Contra la API simulada (`npm run api:mock`) el 3 de diciembre de 2026: **121 peticiones, 219 aserciones, 0 fallos**.
+Pendiente: ejecutarla contra el sistema desplegado con Docker (`docker.postman_environment.json`).

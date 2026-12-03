@@ -13,7 +13,24 @@ namespace AutorizacionSanitaria.Api.Controladores;
 [Route("api/auth")]
 public sealed class AuthController(UsuarioServicio s) : ControladorBase
 {
-    [HttpPost("login"), AllowAnonymous] public Task<LoginResponse> Login(LoginRequest r) => s.LoginAsync(r);
+    [HttpPost("login"), AllowAnonymous]
+    public async Task<LoginResponse> Login(LoginRequest r)
+    {
+        try
+        {
+            var res = await s.LoginAsync(r);
+            Metricas.Logins.WithLabels("correcto").Inc();
+            return res;
+        }
+        catch (AppException e)
+        {
+            Metricas.Logins.WithLabels(e.Codigo == 423 ? "bloqueado" : "fallido").Inc();
+            throw;
+        }
+    }
+
+    /// <summary>Registro público de cuentas: siempre con el rol Titular.</summary>
+    [HttpPost("registro"), AllowAnonymous] public Task<LoginResponse> Registro(RegistroCuenta r) => s.RegistrarCuentaAsync(r);
     [HttpPost("logout")] public async Task<NoContentResult> Logout() { await s.LogoutAsync(); return NoContent(); }
     [HttpGet("me")] public UsuarioDto Yo() => s.Actual();
 }
@@ -66,7 +83,13 @@ public sealed class EstablecimientosController(EstablecimientoServicio s) : Cont
 [Route("api/solicitudes"), Authorize(Roles = Roles.Titular)]
 public sealed class SolicitudesController(SolicitudServicio s) : ControladorBase
 {
-    [HttpPost] public Task<SolicitudCreada> Registrar([FromForm] string? datos, [FromForm] List<IFormFile>? archivos) => s.RegistrarAsync(Leer<SolicitudCrear>(datos), Archivos(archivos));
+    [HttpPost]
+    public async Task<SolicitudCreada> Registrar([FromForm] string? datos, [FromForm] List<IFormFile>? archivos)
+    {
+        var r = await s.RegistrarAsync(Leer<SolicitudCrear>(datos), Archivos(archivos));
+        Metricas.SolicitudesRegistradas.Inc();
+        return r;
+    }
     [HttpGet("mias")] public Task<List<ExpedienteResumen>> Mias() => s.MiasAsync();
 }
 
@@ -94,13 +117,14 @@ public sealed class DocumentosController(DocumentoServicio s) : ControladorBase
     [HttpGet("documentos/{id:int}/versiones")] public Task<List<DocumentoDto>> Versiones(int id) => s.VersionesAsync(id);
     [HttpGet("documentos/alertas")] public Task<List<AlertaDocumento>> Alertas(int dias = 30) => s.AlertasAsync(dias);
 
-    /// <summary>Solo del almacén provisional en disco: con MinIO el enlace firmado apunta a MinIO.</summary>
+    /// <summary>Descarga con enlace firmado de vigencia corta (RF-18). El archivo sale de MinIO o, sin Docker, de la carpeta local.</summary>
     [HttpGet("archivos/{enlace}"), AllowAnonymous]
-    public ActionResult Archivo(string enlace, [FromServices] AlmacenLocal almacen)
+    public async Task<ActionResult> Archivo(string enlace, [FromServices] EnlacesFirmados enlaces, [FromServices] IAlmacenArchivos almacen)
     {
-        if (almacen.Resolver(enlace) is not { } f) throw new NoEncontradoException("El enlace venció o no es válido.");
+        if (enlaces.Resolver(enlace) is not { } e || await almacen.AbrirAsync(e.Clave) is not { } contenido)
+            throw new NoEncontradoException("El enlace venció o no es válido.");
         Response.Headers.XContentTypeOptions = "nosniff";
-        return PhysicalFile(f.Ruta, "application/octet-stream", f.Nombre);
+        return File(contenido, "application/octet-stream", e.Nombre);
     }
 }
 

@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type ComponentType, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { expedientesApi, inspeccionesApi } from '../../api/services';
-import type { Inspeccion, Observacion } from '../../api/types';
+import type { ExpedienteDetalle, Inspeccion, Observacion } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import { LineaTiempo } from '../../components/LineaTiempo';
 import { Alerta, Badge, Campo, Card, Cargando, Encabezado, ErrorApi, EstadoBadge, FlujoEstados, Modal, Tabs, Vacio } from '../../components/ui';
@@ -21,20 +21,41 @@ import {
 import { BotonDescarga, TablaDocumentos } from './componentes';
 
 type Tab = 'resumen' | 'documentos' | 'observaciones' | 'inspecciones' | 'linea';
+
+/** Acciones del encabezado que se resuelven en un modal sobre el expediente completo. */
+type AccionModal = Exclude<Accion, 'subsanar' | 'verificarSubsanacion' | 'recibir'>;
+interface PropsModalExpediente {
+  exp: ExpedienteDetalle;
+  onCerrar: () => void;
+  onHecho: (msg: string) => void;
+}
+
 type ModalAbierto =
-  | { tipo: Exclude<Accion, 'subsanar' | 'verificarSubsanacion' | 'recibir'> }
+  | { tipo: AccionModal }
   | { tipo: 'subsanar' | 'verificar'; obs: Observacion }
   | { tipo: 'reprogramar' | 'cancelar'; insp: Inspeccion }
   | null;
 
-const BOTONES: Partial<Record<Accion, { texto: string; cus: string }>> = {
-  admisibilidad: { texto: 'Verificar admisibilidad', cus: 'CUS-07' },
-  asignar: { texto: 'Asignar evaluador', cus: 'CUS-08' },
-  evaluarDocumentos: { texto: 'Evaluar documentos', cus: 'CUS-09' },
-  programarInspeccion: { texto: 'Programar inspección', cus: 'CUS-10' },
-  informeTecnico: { texto: 'Registrar informe técnico', cus: 'CUS-15' },
-  decidir: { texto: 'Registrar decisión', cus: 'CUS-16' },
+/**
+ * Patrón Factory (fábrica por registro): a partir del nombre de la acción se obtiene
+ * su botón y el componente modal que la ejecuta. Agregar una acción nueva es agregar
+ * una entrada aquí; la pantalla no cambia.
+ */
+const FABRICA_ACCIONES: Record<AccionModal, { texto: string; cus: string; Modal: ComponentType<PropsModalExpediente> }> = {
+  admisibilidad: { texto: 'Verificar admisibilidad', cus: 'CUS-07', Modal: ModalAdmisibilidad },
+  asignar: { texto: 'Asignar evaluador', cus: 'CUS-08', Modal: ModalAsignar },
+  evaluarDocumentos: { texto: 'Evaluar documentos', cus: 'CUS-09', Modal: ModalEvaluarDocumentos },
+  programarInspeccion: { texto: 'Programar inspección', cus: 'CUS-10', Modal: ModalProgramarInspeccion },
+  informeTecnico: { texto: 'Registrar informe técnico', cus: 'CUS-15', Modal: ModalInformeTecnico },
+  decidir: { texto: 'Registrar decisión', cus: 'CUS-16', Modal: ModalDecision },
 };
+const esAccionModal = (a: string): a is AccionModal => a in FABRICA_ACCIONES;
+
+/** Crea el modal que corresponde a la acción, usando la fábrica. */
+function ModalDeFabrica({ accion, ...props }: PropsModalExpediente & { accion: AccionModal }) {
+  const { Modal: Componente } = FABRICA_ACCIONES[accion];
+  return <Componente {...props} />;
+}
 
 /** RF-21 Reprogramar o cancelar una inspección indicando el motivo */
 function ModalInspeccion({ insp, modo, onCerrar, onHecho }: { insp: Inspeccion; modo: 'reprogramar' | 'cancelar'; onCerrar: () => void; onHecho: (m: string) => void }) {
@@ -114,14 +135,11 @@ export function ExpedientePage() {
             Recibir expediente
           </button>
         )}
-        {acciones.map((a) => {
-          const b = BOTONES[a];
-          return b ? (
-            <button key={a} type="button" className="btn-primario" title={b.cus} onClick={() => setModal({ tipo: a as Exclude<Accion, 'subsanar' | 'verificarSubsanacion' | 'recibir'> })}>
-              {b.texto}
-            </button>
-          ) : null;
-        })}
+        {acciones.filter(esAccionModal).map((a) => (
+          <button key={a} type="button" className="btn-primario" title={FABRICA_ACCIONES[a].cus} onClick={() => setModal({ tipo: a })}>
+            {FABRICA_ACCIONES[a].texto}
+          </button>
+        ))}
       </Encabezado>
 
       <FlujoEstados estado={x.estado} historial={x.historial.map((h) => h.estadoNuevo)} />
@@ -298,12 +316,7 @@ export function ExpedientePage() {
         </Card>
       )}
 
-      {modal?.tipo === 'admisibilidad' && <ModalAdmisibilidad {...props} />}
-      {modal?.tipo === 'asignar' && <ModalAsignar {...props} />}
-      {modal?.tipo === 'evaluarDocumentos' && <ModalEvaluarDocumentos {...props} />}
-      {modal?.tipo === 'programarInspeccion' && <ModalProgramarInspeccion {...props} />}
-      {modal?.tipo === 'informeTecnico' && <ModalInformeTecnico {...props} />}
-      {modal?.tipo === 'decidir' && <ModalDecision {...props} />}
+      {modal && esAccionModal(modal.tipo) && <ModalDeFabrica accion={modal.tipo} {...props} />}
       {modal?.tipo === 'subsanar' && <ModalSubsanar {...props} obs={modal.obs} />}
       {modal?.tipo === 'verificar' && <ModalVerificar obs={modal.obs} onCerrar={props.onCerrar} onHecho={hecho} />}
       {(modal?.tipo === 'reprogramar' || modal?.tipo === 'cancelar') && <ModalInspeccion insp={modal.insp} modo={modal.tipo} onCerrar={props.onCerrar} onHecho={hecho} />}

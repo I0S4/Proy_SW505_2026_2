@@ -7,12 +7,16 @@ Despliegue completo con Docker Compose. Los pasos, la operación diaria y los pr
 
 ```bash
 cp .env.example .env            # completar contraseñas y JWT_KEY (openssl rand -hex 32)
-bash nginx/generate-cert.sh     # certificado HTTPS autofirmado
+bash nginx/generate-cert.sh     # certificado HTTPS autofirmado (no se sube a GitHub)
 docker compose up -d --build
 docker compose ps               # los 8 contenedores en running / healthy
 ```
 
-Verificar: https://localhost (aviso del certificado: aceptar), https://localhost/api/health → `Healthy`.
+Verificar: https://localhost (aviso del certificado: aceptar), https://localhost/api/health → `Healthy`,
+https://localhost/api/metrics, Mailpit en http://localhost:8025 y la consola de MinIO en http://localhost:9001.
+
+Para la exposición, poner `SEED_DEMO=true` en `.env` antes del primer `up`: carga las cuentas de demostración
+(`mesa@`, `evaluador@`, `inspector@`, `autoridad@salud.gob.pe`, `titular@demo.pe`, clave `Demo123!`).
 
 ## Contenido
 
@@ -20,30 +24,37 @@ Verificar: https://localhost (aviso del certificado: aceptar), https://localhost
 |---|---|
 | `docker-compose.yml` | Los 8 contenedores, red interna, volúmenes y healthchecks. MinIO usa la imagen `pgsty/silo` (ver nota abajo) |
 | `.env.example` | Variables de entorno (se copia como `.env`, que no se sube a GitHub) |
-| `nginx/nginx.conf` | Entrada única: HTTPS, redirección, `/api/` → API, límite de login, `X-Request-Id`, 20 MB |
+| `nginx/nginx.conf` | Entrada única: HTTPS, redirección, `/api/` → API, límite de login y registro, `/api/metrics` solo desde la red local, `X-Request-Id`, 20 MB |
 | `nginx/generate-cert.sh` | Certificado autofirmado para desarrollo |
 | `backup.sh` | Respaldo de SQL Server, MongoDB y documentos en `backups/<fecha>/` |
 | `restore.sh <fecha>` | Restaura desde un respaldo (detiene y reinicia la API) |
 | `../src/Dockerfile` | Imagen de la API |
 | `../src/RenipressMock/` | API RENIPRESS simulada (contenedor `renipress-mock`) |
-| `../frontend/Dockerfile` | Imagen `web` (ya existía) |
+| `../frontend/Dockerfile` | Imagen `web` |
 
 En Windows, los `.sh` se ejecutan con Git Bash (o WSL). `.gitattributes` fuerza finales de línea LF.
 
-## Estado frente al código de la API
+## Estado frente a la guía
 
-El despliegue arranca con la API actual, pero la guía describe más de lo que el código hace hoy:
+Todo lo que describe la guía está implementado:
 
-| La guía dice | Hoy en el código | Falta |
-|---|---|---|
-| Documentos en MinIO | `AlmacenLocal` (carpeta `/data/documentos`, volumen `api-data`) | Adaptador MinIO. `backup.sh` ya respalda ambos sitios |
-| Notificaciones por Mailpit | `NotificadorRegistro` (solo escribe en el log) | Adaptador SMTP (`Smtp__Host`, `Smtp__Port` ya llegan a la API) |
-| Validación en RENIPRESS-mock | `RenipressSimulado` en memoria | Adaptador HTTP (`Renipress__Url` ya llega a la API) |
-| `/api/health` revisa dependencias | `AddHealthChecks()` sin comprobaciones: responde Healthy aunque falle una base | Agregar checks de SQL Server y MongoDB |
-| `/api/metrics` | No existe | Endpoint de métricas (RNF-08) |
-| Logs JSON con Serilog y `RequestId` | Logs de consola por defecto | Serilog. Nginx ya envía `X-Request-Id` |
+| La guía dice | Implementación |
+|---|---|
+| Documentos en MinIO con enlaces firmados | `AlmacenMinio` (bucket privado) + enlaces firmados por la API que vencen a los 5 min |
+| Notificaciones por Mailpit | `NotificadorSmtp` (`Smtp__Host=mailpit`) |
+| Validación en RENIPRESS-mock | `RenipressHttp` → contenedor `renipress-mock` |
+| `/api/health` revisa dependencias | SQL Server y MongoDB (`Unhealthy`), MinIO (`Degraded`) |
+| `/api/metrics` | Prometheus (`prometheus-net`), solo accesible desde la red local o de Docker |
+| Logs JSON con Serilog y `RequestId` | Serilog `RenderedCompactJsonFormatter` con el `X-Request-Id` de Nginx |
 
-Los volúmenes son cuatro (`sql-data`, `mongo-data`, `minio-data`, `api-data`); la guía menciona tres.
+Diferencia menor: los volúmenes son cuatro (`sql-data`, `mongo-data`, `minio-data` y `api-data`, este último para las
+claves de los enlaces firmados); la guía menciona tres.
+
+## Seguridad del repositorio
+
+- `.env`, `backups/` y `nginx/certs/*.pem` están en `.gitignore`.
+- **El certificado y la clave privada estuvieron publicados en GitHub** (commit 97a6ed1). Se quitaron del repositorio,
+  pero siguen en el historial: cada integrante debe regenerarlos con `bash nginx/generate-cert.sh`.
 
 ## Nota sobre MinIO
 

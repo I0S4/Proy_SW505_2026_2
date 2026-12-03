@@ -302,55 +302,6 @@
           }
         },
         {
-          "name": "Crear usuario titular",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
-                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
-                  "pm.test('Tiene id y rol', () => { pm.expect(j.id).to.be.a('number'); pm.expect(j.roles).to.include('Titular'); });",
-                  "set('id_titular', j.id);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token_admin}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Prueba titular {{runId}}\",\n  \"email\": \"titular.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\",\n  \"roles\": [\"Titular\"]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/usuarios",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "usuarios"
-              ]
-            }
-          }
-        },
-        {
           "name": "Crear usuario bloqueo",
           "event": [
             {
@@ -484,6 +435,191 @@
                   "key": "rol",
                   "value": "Evaluador"
                 }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01b Crear cuenta (registro público, RF-39)",
+      "description": "Cualquier persona crea su cuenta; siempre nace con el rol Titular. El titular de esta prueba se crea así.",
+      "item": [
+        {
+          "name": "Registrar cuenta de titular",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Entra directamente con token', () => pm.expect(j.token).to.be.a('string'));",
+                  "pm.test('RNF-04: siempre Titular aunque pida otro rol', () => pm.expect(j.usuario.roles).to.eql(['Titular']));",
+                  "set('token_titular', j.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Centro Médico Prueba {{runId}}\",\n  \"email\": \"titular.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\",\n  \"roles\": [\"Administrador\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Una cuenta nueva no ve autorizaciones de otros titulares",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Lista vacía (privacidad)', () => pm.expect(j).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_titular}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/autorizaciones/alertas?dias=3650",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "autorizaciones",
+                "alertas"
+              ],
+              "query": [
+                {
+                  "key": "dias",
+                  "value": "3650"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Correo ya registrado → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Duplicado\",\n  \"email\": \"titular.{{runId}}@prueba.pe\",\n  \"password\": \"{{passwordPrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Contraseña débil → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "let j = null; try { j = pm.response.json(); } catch (e) { /* sin cuerpo */ }",
+                  "const set = (k, val) => pm.collectionVariables.set(k, val);",
+                  "pm.test('Error con mensaje para el usuario (RNF-23)', () => pm.expect(j && (j.detail || j.title)).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Débil\",\n  \"email\": \"debil.{{runId}}@prueba.pe\",\n  \"password\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
               ]
             }
           }

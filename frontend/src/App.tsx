@@ -16,6 +16,7 @@ import { InicioPage } from './pages/InicioPage';
 import { InspeccionPage, MisInspeccionesPage } from './pages/inspecciones/InspeccionesPages';
 import { LoginPage } from './pages/LoginPage';
 import { ConsultaPublicaPage } from './pages/publico/ConsultaPublicaPage';
+import { RegistroPage } from './pages/RegistroPage';
 import { ReportesPage } from './pages/reportes/ReportesPage';
 import { MisSolicitudesPage } from './pages/solicitudes/MisSolicitudesPage';
 import { NuevaSolicitudPage } from './pages/solicitudes/NuevaSolicitudPage';
@@ -33,6 +34,7 @@ export function App() {
         <Routes>
           {/* Públicas */}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/registro" element={<RegistroPage />} />
           <Route path="/consulta-publica" element={<ConsultaPublicaPage />} />
 
           {/* Internas con plantilla */}
